@@ -1,0 +1,101 @@
+# Văn phòng ảo Egreen
+
+Nơi làm việc chung của Ban giám đốc Công ty Egreen:
+
+| Người | Chức vụ | Tên đăng nhập |
+| --- | --- | --- |
+| Lê Thị Hồng Sương | Giám đốc | `giamdoc` |
+| Nguyễn Tuấn Anh | Phó Giám đốc | `phogiamdoc` |
+
+Trên trang đăng nhập chỉ cần bấm vào tên mình rồi nhập mật khẩu.
+
+## Chức năng
+
+- **Tổng quan**: lời chào và tóm tắt trong ngày, dải "nhịp ngày" hiển thị lịch theo giờ, danh sách việc cần xử lý (hồ sơ chờ duyệt, hồ sơ bị yêu cầu bổ sung, việc quá hạn), lịch và hạn chót 14 ngày tới, hoạt động gần đây.
+- **Công việc**: giao việc cho nhau hoặc tự tạo việc; hạn chót, mức ưu tiên, lĩnh vực (hồ sơ pháp lý môi trường, quan trắc, báo giá & hợp đồng, thiết kế & thi công…); bảng kéo thả 4 cột (Cần làm, Đang làm, Chờ nghiệm thu, Hoàn thành) hoặc dạng danh sách; tiến độ %, trao đổi trong từng việc.
+- **Trình ký**: trình báo giá, hợp đồng, đề nghị thanh toán, đề xuất mua sắm, công văn kèm số tiền và đường dẫn tài liệu (Google Drive/OneDrive). Người duyệt chọn Duyệt, Yêu cầu bổ sung hoặc Từ chối; người trình sửa và trình lại. Mỗi hồ sơ có mã `TK-năm-số` và lịch sử xử lý.
+- **Lịch & nhắc hạn**: lịch tháng gồm họp, gặp khách hàng, khảo sát hiện trường, hạn nộp hồ sơ, nghiệm thu; tự hiện hạn công việc và hạn duyệt hồ sơ; danh sách nhắc hạn 14 ngày.
+- **Trao đổi**: nhắn tin giữa hai người (tự cập nhật vài giây một lần) và bảng tin có ghim.
+- **Trợ lý AI**: mỗi người một trợ lý riêng, đọc được công việc, trình ký, lịch và bảng tin (không đọc tin nhắn riêng) để tóm tắt ngày, nhắc hạn, soạn công văn, email, báo cáo tuần, góp ý hồ sơ trình ký. Nút "Hỏi trợ lý AI" trong hồ sơ trình ký chuyển sẵn câu hỏi sang.
+- **Thông báo**: chuông báo hoạt động mới của người kia, số đếm trên menu.
+- **Cài đặt**: đổi mật khẩu, xem trạng thái lưu trữ và AI, tải file sao lưu toàn bộ dữ liệu.
+
+Giao diện tiếng Việt, dùng được trên máy tính và điện thoại.
+
+## Chạy trên máy tính (Windows, macOS, Linux)
+
+Cần Node.js 20 trở lên (tải tại nodejs.org).
+
+```bash
+git clone https://github.com/egreenenvir-creator/vanphongao-egreen.git
+cd vanphongao-egreen
+npm install
+npm run dev
+```
+
+Mở http://localhost:3000. Dữ liệu lưu ở `.data/vanphongao.json`.
+
+**Dùng thật trong mạng nội bộ công ty** (máy tính và điện thoại cùng wifi):
+
+1. Sao chép `.env.example` thành `.env.local`, điền `SESSION_SECRET`, đặt `ALLOW_HTTP=1`.
+2. Chạy:
+   ```bash
+   npm run build
+   npm start -- -H 0.0.0.0
+   ```
+3. Trên điện thoại mở `http://<địa chỉ IP của máy>:3000` (xem IP bằng lệnh `ipconfig` trên Windows).
+
+Máy phải bật thì mới truy cập được. Muốn vào từ bất cứ đâu, đưa lên Vercel như dưới đây.
+
+## Đưa lên mạng bằng Vercel (truy cập mọi nơi)
+
+1. Vào vercel.com, **Add New > Project**, chọn kho `egreenenvir-creator/vanphongao-egreen`, bấm **Deploy**.
+2. Trong dự án vừa tạo: **Storage > Create Database > Upstash (Redis)**, chọn gói miễn phí và **Connect** vào dự án. Vercel tự thêm `KV_REST_API_URL`, `KV_REST_API_TOKEN`.
+   Chưa gắn Redis thì app vẫn chạy nhưng dữ liệu chỉ lưu tạm và sẽ mất; app hiện cảnh báo đỏ.
+3. **Settings > Environment Variables**: thêm `SESSION_SECRET`, `INITIAL_PASSWORD_GIAMDOC`, `INITIAL_PASSWORD_PHOGIAMDOC` (xem `.env.example`).
+4. Bật trợ lý AI (mục dưới), rồi **Deployments > Redeploy**.
+
+## Bật trợ lý AI
+
+Chọn một trong hai cách:
+
+- **Claude API của Anthropic**: tạo khoá tại console.anthropic.com, đặt `ANTHROPIC_API_KEY`. Lưu ý gói Claude Pro trên claude.ai không bao gồm API; API tính phí riêng theo lượng dùng.
+- **Vercel AI Gateway**: khi chạy trên Vercel, app tự dùng quyền OIDC của dự án, chỉ cần tài khoản Vercel có credit AI Gateway; chạy ở nơi khác thì đặt `AI_GATEWAY_API_KEY`.
+
+Mô hình mặc định là Claude Sonnet 5.5, đổi bằng `AI_MODEL`. Theo bảng giá AI Gateway hiện tại (2 USD/1 triệu token vào, 10 USD/1 triệu token ra), mỗi câu hỏi kèm dữ liệu văn phòng ước tính khoảng 0,01–0,03 USD.
+
+Chạy thử không tốn phí: đặt `AI_PROVIDER=mock`, trợ lý trả lời mẫu.
+
+## Mật khẩu & bảo mật
+
+- Mật khẩu ban đầu lấy từ `INITIAL_PASSWORD_GIAMDOC` / `INITIAL_PASSWORD_PHOGIAMDOC`; bỏ trống thì là `Egreen@2026`. App nhắc đổi mật khẩu cho tới khi đổi.
+- Mật khẩu lưu dạng băm (scrypt); đổi mật khẩu làm các thiết bị khác phải đăng nhập lại.
+- Đăng nhập sai 8 lần liên tiếp thì khoá 15 phút.
+- Người duyệt mới duyệt được hồ sơ; người tạo việc mới xoá được việc; người trình mới rút được hồ sơ.
+
+## Sao lưu
+
+Vào **Cài đặt > Tải dữ liệu sao lưu** để tải file JSON gồm công việc, hồ sơ trình ký, lịch, tin nhắn và bảng tin. Khi chạy trên máy, có thể sao lưu thẳng file `.data/vanphongao.json`.
+
+## Cấu trúc mã
+
+```
+src/
+  app/
+    (office)/          các trang sau đăng nhập: Tổng quan, cong-viec, trinh-ky, lich, trao-doi, tro-ly-ai, cai-dat
+    login/             trang đăng nhập
+    api/               API: auth, tasks, approvals, events, messages, posts, summary, ai, account, export
+  components/
+    AppShell.tsx       khung app: menu, chuông thông báo, điều hướng điện thoại
+    views/             giao diện từng phân hệ
+    ui.tsx, icons.tsx  thành phần dùng chung
+  lib/
+    types.ts           kiểu dữ liệu, danh sách 2 lãnh đạo
+    store.ts           lưu trữ: file JSON trên máy hoặc Upstash Redis
+    auth.ts            mật khẩu, phiên đăng nhập
+    ai.ts              ngữ cảnh văn phòng và gọi Claude
+```
+
+Công nghệ: Next.js 16, React 19, Tailwind CSS 4, SWR. Không cần cơ sở dữ liệu riêng.
+
+Muốn thêm người dùng: thêm vào `PEOPLE` trong `src/lib/types.ts` (hiện thiết kế cho 2 người, nhiều chỗ dùng "người kia").

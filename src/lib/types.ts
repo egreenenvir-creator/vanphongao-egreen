@@ -1,0 +1,295 @@
+// Kiểu dữ liệu dùng chung cho cả máy chủ và giao diện
+
+export type UserId = "giamdoc" | "phogiamdoc";
+
+export interface Person {
+  id: UserId;
+  name: string;
+  title: string;
+  short: string;
+  initials: string;
+  /** Cách xưng hô trong lời chào, ví dụ "chị Sương" */
+  salutation: string;
+  color: string;
+}
+
+export const PEOPLE: Record<UserId, Person> = {
+  giamdoc: {
+    id: "giamdoc",
+    name: "Lê Thị Hồng Sương",
+    title: "Giám đốc",
+    short: "GĐ",
+    initials: "HS",
+    salutation: "chị Sương",
+    color: "#9A5B13",
+  },
+  phogiamdoc: {
+    id: "phogiamdoc",
+    name: "Nguyễn Tuấn Anh",
+    title: "Phó Giám đốc",
+    short: "PGĐ",
+    initials: "TA",
+    salutation: "anh Tuấn Anh",
+    color: "#1F6F8B",
+  },
+};
+
+export const USER_IDS: UserId[] = ["giamdoc", "phogiamdoc"];
+
+export function isUserId(v: unknown): v is UserId {
+  return v === "giamdoc" || v === "phogiamdoc";
+}
+
+export function otherOf(id: UserId): UserId {
+  return id === "giamdoc" ? "phogiamdoc" : "giamdoc";
+}
+
+/* ---------------- Công việc ---------------- */
+
+export type TaskStatus = "todo" | "doing" | "review" | "done";
+export type Priority = "low" | "normal" | "high" | "urgent";
+
+export const TASK_STATUS: Record<TaskStatus, string> = {
+  todo: "Cần làm",
+  doing: "Đang làm",
+  review: "Chờ nghiệm thu",
+  done: "Hoàn thành",
+};
+export const TASK_STATUS_ORDER: TaskStatus[] = ["todo", "doing", "review", "done"];
+
+export const PRIORITY: Record<Priority, string> = {
+  low: "Thấp",
+  normal: "Bình thường",
+  high: "Cao",
+  urgent: "Khẩn",
+};
+export const PRIORITY_ORDER: Priority[] = ["urgent", "high", "normal", "low"];
+
+export const TASK_CATEGORIES = [
+  "Hồ sơ pháp lý môi trường",
+  "Quan trắc môi trường",
+  "Báo giá & hợp đồng",
+  "Thiết kế & thi công",
+  "Vận hành & bàn giao",
+  "Hành chính & kế toán",
+  "Khác",
+] as const;
+
+export interface Comment {
+  id: string;
+  authorId: UserId;
+  text: string;
+  createdAt: string;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: Priority;
+  status: TaskStatus;
+  progress: number;
+  assigneeId: UserId;
+  creatorId: UserId;
+  dueDate?: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string;
+  comments: Comment[];
+}
+
+/* ---------------- Trình ký ---------------- */
+
+export type ApprovalType =
+  | "bao_gia"
+  | "hop_dong"
+  | "thanh_toan"
+  | "mua_sam"
+  | "cong_van"
+  | "khac";
+
+export const APPROVAL_TYPES: Record<ApprovalType, string> = {
+  bao_gia: "Báo giá",
+  hop_dong: "Hợp đồng",
+  thanh_toan: "Đề nghị thanh toán",
+  mua_sam: "Đề xuất mua sắm",
+  cong_van: "Công văn",
+  khac: "Khác",
+};
+
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "revise";
+
+export const APPROVAL_STATUS: Record<ApprovalStatus, string> = {
+  pending: "Chờ duyệt",
+  approved: "Đã duyệt",
+  rejected: "Từ chối",
+  revise: "Cần bổ sung",
+};
+
+export type ApprovalAction =
+  | "submit"
+  | "approve"
+  | "reject"
+  | "revise"
+  | "resubmit"
+  | "comment";
+
+export const APPROVAL_ACTION_TEXT: Record<ApprovalAction, string> = {
+  submit: "Trình ký",
+  approve: "Đã duyệt",
+  reject: "Từ chối",
+  revise: "Yêu cầu bổ sung",
+  resubmit: "Trình lại",
+  comment: "Ghi chú",
+};
+
+export interface ApprovalHistory {
+  at: string;
+  by: UserId;
+  action: ApprovalAction;
+  note?: string;
+}
+
+export interface Approval {
+  id: string;
+  code: string;
+  type: ApprovalType;
+  title: string;
+  description: string;
+  amount?: number;
+  partner?: string;
+  link?: string;
+  submitterId: UserId;
+  approverId: UserId;
+  status: ApprovalStatus;
+  dueDate?: string;
+  decisionNote?: string;
+  decidedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  history: ApprovalHistory[];
+}
+
+/* ---------------- Lịch ---------------- */
+
+export type EventType =
+  | "hop"
+  | "khach_hang"
+  | "hien_truong"
+  | "han_nop"
+  | "nghiem_thu"
+  | "khac";
+
+export const EVENT_TYPES: Record<EventType, string> = {
+  hop: "Họp",
+  khach_hang: "Gặp khách hàng",
+  hien_truong: "Khảo sát hiện trường",
+  han_nop: "Hạn nộp hồ sơ",
+  nghiem_thu: "Nghiệm thu, bàn giao",
+  khac: "Khác",
+};
+
+export const EVENT_COLORS: Record<EventType, string> = {
+  hop: "#0E4A43",
+  khach_hang: "#1F6F8B",
+  hien_truong: "#5B7F2B",
+  han_nop: "#B5432A",
+  nghiem_thu: "#9A5B13",
+  khac: "#5E6B67",
+};
+
+export interface CalEvent {
+  id: string;
+  title: string;
+  type: EventType;
+  date: string;
+  start?: string;
+  end?: string;
+  location?: string;
+  participants: UserId[];
+  note?: string;
+  createdBy: UserId;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/* ---------------- Trao đổi ---------------- */
+
+export interface Message {
+  id: string;
+  fromId: UserId;
+  toId: UserId;
+  text: string;
+  createdAt: string;
+}
+
+export interface Post {
+  id: string;
+  authorId: UserId;
+  title: string;
+  content: string;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/* ---------------- Hoạt động & AI ---------------- */
+
+export interface Activity {
+  id: string;
+  actorId: UserId;
+  text: string;
+  link: string;
+  createdAt: string;
+}
+
+export interface AiMessage {
+  role: "user" | "assistant";
+  content: string;
+  at: string;
+}
+
+export interface ReadState {
+  messagesAt?: string;
+  activityAt?: string;
+}
+
+/* ---------------- Phản hồi API ---------------- */
+
+export type StorageMode = "redis" | "file" | "tmp";
+
+export interface MeResponse {
+  user: Person;
+  other: Person;
+  flags: {
+    defaultPassword: boolean;
+    storage: StorageMode;
+    ai: string | null;
+  };
+}
+
+export interface SummaryResponse {
+  today: string;
+  myOpenTasks: Task[];
+  overdueCount: number;
+  pendingForMe: Approval[];
+  needRevision: Approval[];
+  mySubmittedPending: number;
+  todayEvents: CalEvent[];
+  upcoming: UpcomingItem[];
+  activity: Activity[];
+  unreadActivity: number;
+  unreadMessages: number;
+}
+
+export interface UpcomingItem {
+  kind: "task" | "event" | "approval";
+  id: string;
+  title: string;
+  date: string;
+  start?: string;
+  type?: EventType;
+  ownerId?: UserId;
+  link: string;
+}

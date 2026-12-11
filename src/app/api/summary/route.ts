@@ -1,0 +1,110 @@
+import type { NextRequest } from "next/server";
+import { ok, withUser } from "@/lib/api";
+import { getReadState, listAll } from "@/lib/db";
+import { addDays, todayISO } from "@/lib/time";
+import type {
+  Activity,
+  Approval,
+  CalEvent,
+  Message,
+  SummaryResponse,
+  Task,
+  UpcomingItem,
+} from "@/lib/types";
+
+export async function GET(req: NextRequest) {
+  return withUser(req, async (user) => {
+    const today = todayISO();
+    const horizon = addDays(today, 14);
+    const [tasks, approvals, events, activity, messages, read] = await Promise.all([
+      listAll<Task>("tasks"),
+      listAll<Approval>("approvals"),
+      listAll<CalEvent>("events"),
+      listAll<Activity>("activity"),
+      listAll<Message>("messages"),
+      getReadState(user.id),
+    ]);
+
+    const myOpenTasks = tasks
+      .filter((t) => t.assigneeId === user.id && t.status !== "done")
+      .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
+    const overdueCount = myOpenTasks.filter((t) => t.dueDate && t.dueDate < today).length;
+
+    const pendingForMe = approvals
+      .filter((a) => a.approverId === user.id && a.status === "pending")
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const needRevision = approvals.filter((a) => a.submitterId === user.id && a.status === "revise");
+    const mySubmittedPending = approvals.filter(
+      (a) => a.submitterId === user.id && a.status === "pending",
+    ).length;
+
+    const mine = (e: CalEvent) => e.participants.includes(user.id);
+    const todayEvents = events
+      .filter((e) => e.date === today && mine(e))
+      .sort((a, b) => (a.start ?? "99").localeCompare(b.start ?? "99"));
+
+    const upcoming: UpcomingItem[] = [];
+    for (const t of tasks) {
+      if (t.status !== "done" && t.dueDate && t.dueDate <= horizon) {
+        upcoming.push({
+          kind: "task",
+          id: t.id,
+          title: t.title,
+          date: t.dueDate,
+          ownerId: t.assigneeId,
+          link: `/cong-viec?mo=${t.id}`,
+        });
+      }
+    }
+    for (const e of events) {
+      if (e.date > today && e.date <= horizon && mine(e)) {
+        upcoming.push({
+          kind: "event",
+          id: e.id,
+          title: e.title,
+          date: e.date,
+          start: e.start,
+          type: e.type,
+          link: `/lich?ngay=${e.date}`,
+        });
+      }
+    }
+    for (const a of approvals) {
+      if (a.status === "pending" && a.dueDate && a.dueDate <= horizon) {
+        upcoming.push({
+          kind: "approval",
+          id: a.id,
+          title: `Duyệt ${a.code}: ${a.title}`,
+          date: a.dueDate,
+          ownerId: a.approverId,
+          link: `/trinh-ky?mo=${a.id}`,
+        });
+      }
+    }
+    upcoming.sort((a, b) => (a.date + (a.start ?? "")).localeCompare(b.date + (b.start ?? "")));
+
+    const sortedActivity = activity.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const since = read.activityAt ?? "";
+    const unreadActivity = sortedActivity.filter(
+      (a) => a.actorId !== user.id && a.createdAt > since,
+    ).length;
+
+    const msgSince = read.messagesAt ?? "";
+    const unreadMessages = messages.filter((m) => m.toId === user.id && m.createdAt > msgSince).length;
+
+    const data: SummaryResponse = {
+      today,
+      myOpenTasks,
+      overdueCount,
+      pendingForMe,
+      needRevision,
+      mySubmittedPending,
+      todayEvents,
+      upcoming: upcoming.slice(0, 30),
+      activity: sortedActivity.slice(0, 30),
+      unreadActivity,
+      unreadMessages,
+    };
+    return ok(data);
+  });
+}
