@@ -1,12 +1,14 @@
 import type { NextRequest } from "next/server";
 import { ok, withUser } from "@/lib/api";
 import { getReadState, listAll } from "@/lib/db";
+import { projectStats } from "@/lib/projects";
 import { addDays, todayISO } from "@/lib/time";
 import type {
   Activity,
   Approval,
   CalEvent,
   Message,
+  Project,
   SummaryResponse,
   Task,
   UpcomingItem,
@@ -16,13 +18,14 @@ export async function GET(req: NextRequest) {
   return withUser(req, async (user) => {
     const today = todayISO();
     const horizon = addDays(today, 14);
-    const [tasks, approvals, events, activity, messages, read] = await Promise.all([
+    const [tasks, approvals, events, activity, messages, read, projects] = await Promise.all([
       listAll<Task>("tasks"),
       listAll<Approval>("approvals"),
       listAll<CalEvent>("events"),
       listAll<Activity>("activity"),
       listAll<Message>("messages"),
       getReadState(user.id),
+      listAll<Project>("projects"),
     ]);
 
     const myOpenTasks = tasks
@@ -81,6 +84,33 @@ export async function GET(req: NextRequest) {
         });
       }
     }
+    const activeProjects = projects.filter((p) => p.status === "active");
+    for (const p of activeProjects) {
+      if (p.dueDate && p.dueDate <= horizon) {
+        upcoming.push({
+          kind: "project",
+          id: p.id,
+          title: `${p.code}: ${p.name}`,
+          date: p.dueDate,
+          ownerId: p.managerId,
+          link: `/du-an?mo=${p.id}`,
+        });
+      }
+    }
+    // Tiền chưa thu vẫn cần nhắc cả khi dự án đã tạm dừng hoặc hoàn thành
+    for (const p of projects) {
+      for (const pay of p.payments) {
+        if (!pay.paidAt && pay.dueDate && pay.dueDate <= horizon) {
+          upcoming.push({
+            kind: "payment",
+            id: pay.id,
+            title: `Thu tiền ${pay.label}: ${p.name}`,
+            date: pay.dueDate,
+            link: `/du-an?mo=${p.id}`,
+          });
+        }
+      }
+    }
     upcoming.sort((a, b) => (a.date + (a.start ?? "")).localeCompare(b.date + (b.start ?? "")));
 
     const sortedActivity = activity.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -104,6 +134,23 @@ export async function GET(req: NextRequest) {
       activity: sortedActivity.slice(0, 30),
       unreadActivity,
       unreadMessages,
+      projects: activeProjects
+        .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"))
+        .map((p) => {
+          const st = projectStats(p, tasks, today);
+          return {
+            id: p.id,
+            code: p.code,
+            name: p.name,
+            client: p.client,
+            progress: st.progress,
+            expected: st.expected,
+            overdue: st.overdue,
+            nextTask: st.next?.title,
+          };
+        })
+        .sort((a, b) => b.overdue - a.overdue)
+        .slice(0, 4),
     };
     return ok(data);
   });

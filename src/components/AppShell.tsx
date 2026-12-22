@@ -11,6 +11,7 @@ import {
   IconCalendar,
   IconChat,
   IconDrop,
+  IconFolder,
   IconHome,
   IconLogout,
   IconSettings,
@@ -44,6 +45,7 @@ export function useSummary() {
 
 const NAV = [
   { href: "/", label: "Tổng quan", icon: IconHome },
+  { href: "/du-an", label: "Dự án", icon: IconFolder },
   { href: "/cong-viec", label: "Công việc", icon: IconTasks },
   { href: "/trinh-ky", label: "Trình ký", icon: IconStamp },
   { href: "/lich", label: "Lịch", icon: IconCalendar },
@@ -53,6 +55,7 @@ const NAV = [
 
 const TITLES: Record<string, string> = {
   "/": "Tổng quan",
+  "/du-an": "Dự án & hồ sơ",
   "/cong-viec": "Công việc",
   "/trinh-ky": "Trình ký",
   "/lich": "Lịch & nhắc hạn",
@@ -213,7 +216,7 @@ function Shell({ children }: { children: ReactNode }) {
 
       {/* Thanh điều hướng dưới (điện thoại) */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label="Điều hướng chính"
       >
         {NAV.map(({ href, label, icon: Icon }) => {
@@ -230,7 +233,7 @@ function Shell({ children }: { children: ReactNode }) {
               )}
             >
               <Icon size={21} />
-              <span className="truncate">{label}</span>
+              <span className="max-w-full truncate">{label}</span>
               {badge > 0 && (
                 <span className="absolute top-1 left-1/2 ml-2 min-w-4 rounded-full bg-rust px-1 text-center text-[10px] leading-4 font-semibold text-white">
                   {badge}

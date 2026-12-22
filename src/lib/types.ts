@@ -97,6 +97,57 @@ export interface Task {
   updatedAt: string;
   completedAt?: string;
   comments: Comment[];
+  /** Dự án và giai đoạn chứa việc này (nếu có) */
+  projectId?: string;
+  stageId?: string;
+  /** Thứ tự bước trong dự án */
+  order?: number;
+}
+
+/* ---------------- Dự án & hồ sơ ---------------- */
+
+export type ProjectStatus = "active" | "paused" | "done";
+
+export const PROJECT_STATUS: Record<ProjectStatus, string> = {
+  active: "Đang làm",
+  paused: "Tạm dừng",
+  done: "Hoàn thành",
+};
+
+export interface Stage {
+  id: string;
+  name: string;
+}
+
+/** Một đợt thanh toán theo hợp đồng */
+export interface Payment {
+  id: string;
+  label: string;
+  amount?: number;
+  dueDate?: string;
+  /** Ngày khách đã trả */
+  paidAt?: string;
+}
+
+export interface Project {
+  id: string;
+  code: string;
+  name: string;
+  client: string;
+  category: string;
+  description: string;
+  status: ProjectStatus;
+  managerId: UserId;
+  creatorId: UserId;
+  startDate?: string;
+  dueDate?: string;
+  /** Thư mục hồ sơ trên Google Drive/OneDrive */
+  link?: string;
+  stages: Stage[];
+  payments: Payment[];
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string;
 }
 
 /* ---------------- Trình ký ---------------- */
@@ -281,10 +332,23 @@ export interface SummaryResponse {
   activity: Activity[];
   unreadActivity: number;
   unreadMessages: number;
+  projects: ProjectCard[];
+}
+
+/** Dự án đang làm, rút gọn cho trang Tổng quan */
+export interface ProjectCard {
+  id: string;
+  code: string;
+  name: string;
+  client: string;
+  progress: number;
+  expected?: number;
+  overdue: number;
+  nextTask?: string;
 }
 
 export interface UpcomingItem {
-  kind: "task" | "event" | "approval";
+  kind: "task" | "event" | "approval" | "project" | "payment";
   id: string;
   title: string;
   date: string;

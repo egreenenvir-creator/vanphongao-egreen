@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMe, useSummary } from "../AppShell";
+import { ProgressBar } from "./Projects";
 import { Avatar, Chip, Empty, Loading, cx } from "../ui";
 import { IconCalendar, IconSpark, IconStamp, IconTasks } from "../icons";
 import {
@@ -116,7 +117,7 @@ export default function Dashboard() {
                           background:
                             u.kind === "event" && u.type
                               ? EVENT_COLORS[u.type]
-                              : u.kind === "approval"
+                              : u.kind === "approval" || u.kind === "payment"
                                 ? "var(--color-amber)"
                                 : "var(--color-rust)",
                         }}
@@ -128,7 +129,11 @@ export default function Dashboard() {
                             ? `${u.type ? EVENT_TYPES[u.type] : "Lịch"}${u.start ? ` lúc ${u.start}` : ""}`
                             : u.kind === "task"
                               ? `Hạn công việc, ${u.ownerId ? PEOPLE[u.ownerId].title : ""}`
-                              : "Hạn duyệt hồ sơ"}
+                              : u.kind === "project"
+                                ? "Hạn hoàn thành dự án"
+                                : u.kind === "payment"
+                                  ? "Hạn thu tiền"
+                                  : "Hạn duyệt hồ sơ"}
                         </span>
                       </span>
                       <span className={cx("shrink-0 text-xs", n <= 1 ? "font-semibold text-rust" : "text-muted")}>
@@ -142,6 +147,31 @@ export default function Dashboard() {
           )}
         </section>
       </div>
+
+      {s.projects.length > 0 && (
+        <section>
+          <SectionHead title="Dự án đang làm" href="/du-an" linkText="Tất cả dự án" />
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {s.projects.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={`/du-an?mo=${p.id}`}
+                  className="block h-full rounded-xl border border-line bg-white px-4 py-3 hover:border-deep-3/40"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
+                    {p.overdue > 0 && <Chip tone="rust">{p.overdue} việc trễ</Chip>}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-muted">
+                    {p.nextTask ? `Tiếp theo: ${p.nextTask}` : p.client || p.code}
+                  </span>
+                  <ProgressBar value={p.progress} expected={p.expected} className="mt-2.5" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <section className="lg:col-span-3">

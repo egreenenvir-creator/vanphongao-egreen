@@ -1,5 +1,6 @@
 import "server-only";
 import { listAll } from "./db";
+import { projectStats } from "./projects";
 import { addDays, fmtDate, fmtMoney, longDate, nowHM, todayISO } from "./time";
 import {
   APPROVAL_STATUS,
@@ -7,6 +8,7 @@ import {
   EVENT_TYPES,
   PEOPLE,
   PRIORITY,
+  PROJECT_STATUS,
   TASK_STATUS,
   otherOf,
   type AiMessage,
@@ -14,6 +16,7 @@ import {
   type CalEvent,
   type Person,
   type Post,
+  type Project,
   type Task,
 } from "./types";
 
@@ -51,14 +54,27 @@ function model(p: Provider): string {
 
 export async function buildContext(): Promise<string> {
   const today = todayISO();
-  const [tasks, approvals, events, posts] = await Promise.all([
+  const [tasks, approvals, events, posts, projects] = await Promise.all([
     listAll<Task>("tasks"),
     listAll<Approval>("approvals"),
     listAll<CalEvent>("events"),
     listAll<Post>("posts"),
+    listAll<Project>("projects"),
   ]);
 
   const lines: string[] = [];
+
+  const running = projects
+    .filter((p) => p.status !== "done")
+    .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
+  lines.push(`## Dự án chưa hoàn thành (${running.length})`);
+  for (const p of running.slice(0, 20)) {
+    const st = projectStats(p, tasks, today);
+    const unpaid = p.payments.filter((x) => !x.paidAt);
+    lines.push(
+      `- ${p.code} [${PROJECT_STATUS[p.status]}, ${st.progress}%] ${p.name}${p.client ? ` | khách hàng: ${p.client}` : ""} | quản lý: ${PEOPLE[p.managerId].title} | lĩnh vực: ${p.category}${p.dueDate ? ` | hạn: ${fmtDate(p.dueDate)}` : ""} | giai đoạn: ${st.stages.map((s) => `${s.name} ${s.progress}%`).join("; ")}${st.next ? ` | bước tiếp theo: ${st.next.title}` : ""}${st.overdue ? ` | ${st.overdue} việc quá hạn` : ""}${unpaid.length ? ` | chưa thu: ${unpaid.map((x) => `${x.label}${x.amount ? ` ${fmtMoney(x.amount)}` : ""}${x.dueDate ? ` (hạn ${fmtDate(x.dueDate)})` : ""}`).join("; ")}` : ""}`,
+    );
+  }
 
   const open = tasks
     .filter((t) => t.status !== "done")
@@ -125,7 +141,7 @@ Việc bạn làm:
 Nguyên tắc:
 - Luôn trả lời bằng tiếng Việt, xưng "em", gọi người dùng là "${user.salutation}". Ngắn gọn, đi thẳng vào việc; dùng gạch đầu dòng khi liệt kê.
 - Chỉ dựa vào dữ liệu văn phòng bên dưới khi nói về công việc, hồ sơ, lịch. Không bịa số liệu, tên khách hàng hay ngày tháng; thiếu thông tin thì nói rõ và hỏi lại.
-- Bạn không tự tạo, sửa hay duyệt hồ sơ trong hệ thống; khi cần, hướng dẫn người dùng thao tác ở mục tương ứng (Công việc, Trình ký, Lịch, Trao đổi).
+- Bạn không tự tạo, sửa hay duyệt hồ sơ trong hệ thống; khi cần, hướng dẫn người dùng thao tác ở mục tương ứng (Dự án & hồ sơ, Công việc, Trình ký, Lịch, Trao đổi).
 
 # Dữ liệu văn phòng hiện tại
 ${context || "(chưa có dữ liệu)"}`;

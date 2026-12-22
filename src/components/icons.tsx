@@ -157,3 +157,19 @@ export const IconDrop = (p: P) => (
     <path d="M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z" />
   </Base>
 );
+export const IconFolder = (p: P) => (
+  <Base {...p}>
+    <path d="M3.5 7a2 2 0 0 1 2-2h4l2.2 2.5h6.8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+    <path d="M8 14.5h8" />
+  </Base>
+);
+export const IconArrowLeft = (p: P) => (
+  <Base {...p}>
+    <path d="M19 12H5.5M11 6l-6 6 6 6" />
+  </Base>
+);
+export const IconCheck = (p: P) => (
+  <Base {...p}>
+    <path d="m5.5 12.5 4 4 9-9.5" />
+  </Base>
+);

@@ -29,6 +29,7 @@ import {
   TASK_STATUS_ORDER,
   otherOf,
   type Priority,
+  type Project,
   type Task,
   type TaskStatus,
   type UserId,
@@ -53,6 +54,9 @@ export default function TasksView() {
   );
   const [who, setWho] = useState<"all" | UserId>("all");
   const [cat, setCat] = useState("");
+  const [proj, setProj] = useState("");
+  const { data: projects } = useSWR<Project[]>("/api/projects", fetcher);
+  const projName = (id?: string) => projects?.find((p) => p.id === id)?.name;
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useUrlState("mo");
   const [createParam, setCreateParam] = useUrlState("tao");
@@ -66,9 +70,10 @@ export default function TasksView() {
       (t) =>
         (who === "all" || t.assigneeId === who) &&
         (!cat || t.category === cat) &&
+        (!proj || t.projectId === proj) &&
         (!term || t.title.toLowerCase().includes(term) || t.description.toLowerCase().includes(term)),
     );
-  }, [tasks, who, cat, q]);
+  }, [tasks, who, cat, proj, q]);
 
   const open = tasks?.find((t) => t.id === openId) ?? null;
 
@@ -110,6 +115,21 @@ export default function TasksView() {
               <option key={c}>{c}</option>
             ))}
           </select>
+          {(projects?.length ?? 0) > 0 && (
+            <select
+              value={proj}
+              onChange={(e) => setProj(e.target.value)}
+              className={cx(inputBase, "h-9 max-w-full py-0 text-sm sm:max-w-48")}
+              aria-label="Lọc theo dự án"
+            >
+              <option value="">Mọi dự án</option>
+              {projects!.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -156,9 +176,9 @@ export default function TasksView() {
           }
         />
       ) : mode === "board" ? (
-        <Board tasks={filtered} today={today} onOpen={setOpenId} onMove={moveTo} />
+        <Board tasks={filtered} projName={projName} today={today} onOpen={setOpenId} onMove={moveTo} />
       ) : (
-        <ListView tasks={filtered} today={today} onOpen={setOpenId} />
+        <ListView tasks={filtered} projName={projName} today={today} onOpen={setOpenId} />
       )}
 
       <CreateTask open={creating} onClose={() => setCreating(false)} />
@@ -197,13 +217,17 @@ function Segmented<T extends string>({
 
 /* ---------------- Bảng Kanban ---------------- */
 
+type ProjName = (id?: string) => string | undefined;
+
 function Board({
   tasks,
+  projName,
   today,
   onOpen,
   onMove,
 }: {
   tasks: Task[];
+  projName: ProjName;
   today: string;
   onOpen: (id: string) => void;
   onMove: (t: Task, s: TaskStatus) => void;
@@ -251,7 +275,7 @@ function Board({
               </div>
               <div className="flex flex-col gap-2">
                 {shown.map((t) => (
-                  <TaskCard key={t.id} task={t} today={today} onOpen={onOpen} />
+                  <TaskCard key={t.id} task={t} sub={projName(t.projectId) ?? t.category} today={today} onOpen={onOpen} />
                 ))}
                 {s === "done" && list.length > shown.length && (
                   <p className="px-1.5 text-xs text-muted">Và {list.length - shown.length} việc đã xong trước đó.</p>
@@ -265,7 +289,7 @@ function Board({
   );
 }
 
-function TaskCard({ task, today, onOpen }: { task: Task; today: string; onOpen: (id: string) => void }) {
+function TaskCard({ task, sub, today, onOpen }: { task: Task; sub: string; today: string; onOpen: (id: string) => void }) {
   const due = task.dueDate && task.status !== "done" ? dueInfo(task.dueDate, today) : null;
   return (
     <button
@@ -278,7 +302,7 @@ function TaskCard({ task, today, onOpen }: { task: Task; today: string; onOpen: 
       <span className={cx("block text-sm font-medium leading-snug", task.status === "done" && "text-muted line-through")}>
         {task.title}
       </span>
-      <span className="mt-1 block truncate text-xs text-muted">{task.category}</span>
+      <span className="mt-1 block truncate text-xs text-muted">{sub}</span>
       <span className="mt-2.5 flex items-center gap-2">
         <Avatar person={PEOPLE[task.assigneeId]} size={22} />
         {due && (
@@ -298,7 +322,7 @@ function TaskCard({ task, today, onOpen }: { task: Task; today: string; onOpen: 
 
 /* ---------------- Danh sách ---------------- */
 
-function ListView({ tasks, today, onOpen }: { tasks: Task[]; today: string; onOpen: (id: string) => void }) {
+function ListView({ tasks, projName, today, onOpen }: { tasks: Task[]; projName: ProjName; today: string; onOpen: (id: string) => void }) {
   const sorted = [...tasks].sort(
     (a, b) =>
       Number(a.status === "done") - Number(b.status === "done") ||
@@ -324,7 +348,7 @@ function ListView({ tasks, today, onOpen }: { tasks: Task[]; today: string; onOp
               <tr key={t.id} onClick={() => onOpen(t.id)} className="cursor-pointer hover:bg-water-2">
                 <td className="px-4 py-2.5">
                   <span className={cx("font-medium", t.status === "done" && "text-muted line-through")}>{t.title}</span>
-                  <span className="block text-xs text-muted">{t.category}</span>
+                  <span className="block text-xs text-muted">{projName(t.projectId) ?? t.category}</span>
                 </td>
                 <td className="hidden px-3 py-2.5 sm:table-cell">
                   <Avatar person={PEOPLE[t.assigneeId]} size={24} />
@@ -351,7 +375,15 @@ function ListView({ tasks, today, onOpen }: { tasks: Task[]; today: string; onOp
 
 /* ---------------- Tạo việc ---------------- */
 
-function CreateTask({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CreateTask({
+  open,
+  onClose,
+  preset,
+}: {
+  open: boolean;
+  onClose: () => void;
+  preset?: { projectId: string; stageId: string; category: string };
+}) {
   const me = useMe();
   const empty = {
     title: "",
@@ -359,7 +391,9 @@ function CreateTask({ open, onClose }: { open: boolean; onClose: () => void }) {
     assigneeId: otherOf(me.user.id) as UserId,
     dueDate: "",
     priority: "normal" as Priority,
-    category: TASK_CATEGORIES[0] as string,
+    category: preset?.category ?? (TASK_CATEGORIES[0] as string),
+    projectId: preset?.projectId ?? "",
+    stageId: preset?.stageId ?? "",
   };
   const [f, setF] = useState(empty);
   const [busy, setBusy] = useState(false);
@@ -437,6 +471,7 @@ function CreateTask({ open, onClose }: { open: boolean; onClose: () => void }) {
             ))}
           </select>
         </Field>
+        <PlacementFields value={f} onChange={(p) => setF({ ...f, ...p })} />
         <Field label="Mô tả, yêu cầu" hint="Ghi rõ kết quả cần có, tài liệu liên quan, người liên hệ.">
           <textarea
             rows={4}
@@ -452,7 +487,57 @@ function CreateTask({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 /* ---------------- Chi tiết công việc ---------------- */
 
-function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
+/** Chọn dự án và giai đoạn cho công việc */
+function PlacementFields({
+  value,
+  onChange,
+}: {
+  value: { projectId: string; stageId: string };
+  onChange: (v: { projectId: string; stageId: string }) => void;
+}) {
+  const { data: projects } = useSWR<Project[]>("/api/projects", fetcher);
+  const list = (projects ?? []).filter((p) => p.status !== "done" || p.id === value.projectId);
+  const current = list.find((p) => p.id === value.projectId);
+  if (list.length === 0) return null;
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <Field label="Dự án">
+        <select
+          className={inputCls}
+          value={value.projectId}
+          onChange={(e) => {
+            const p = list.find((x) => x.id === e.target.value);
+            onChange({ projectId: p?.id ?? "", stageId: p?.stages[0]?.id ?? "" });
+          }}
+        >
+          <option value="">Không thuộc dự án</option>
+          {list.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {current && (
+        <Field label="Giai đoạn">
+          <select
+            className={inputCls}
+            value={value.stageId}
+            onChange={(e) => onChange({ projectId: current.id, stageId: e.target.value })}
+          >
+            {current.stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+    </div>
+  );
+}
+
+export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
   const me = useMe();
   const [f, setF] = useState({
     title: task.title,
@@ -461,6 +546,8 @@ function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
     dueDate: task.dueDate ?? "",
     priority: task.priority,
     category: task.category,
+    projectId: task.projectId ?? "",
+    stageId: task.stageId ?? "",
   });
   const [progress, setProgress] = useState(task.progress);
   const [comment, setComment] = useState("");
@@ -472,7 +559,9 @@ function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
     f.assigneeId !== task.assigneeId ||
     f.dueDate !== (task.dueDate ?? "") ||
     f.priority !== task.priority ||
-    f.category !== task.category;
+    f.category !== task.category ||
+    f.projectId !== (task.projectId ?? "") ||
+    f.stageId !== (task.stageId ?? "");
 
   async function patch(body: Record<string, unknown>, msg?: string) {
     setBusy(true);
@@ -629,6 +718,7 @@ function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
             ))}
           </select>
         </Field>
+        <PlacementFields value={f} onChange={(p) => setF({ ...f, ...p })} />
         <Field label="Mô tả, yêu cầu">
           <textarea
             rows={5}

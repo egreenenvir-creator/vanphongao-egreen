@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { resolvePlacement } from "@/lib/project-server";
 import { fail, ok, oneOf, readBody, text, withUser } from "@/lib/api";
 import { getOne, logActivity, nowTs, removeOne, saveOne } from "@/lib/db";
 import { isISODate } from "@/lib/time";
@@ -40,6 +41,15 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/tasks/[id]
       } else {
         task.completedAt = undefined;
         if (task.progress === 100) task.progress = 90;
+      }
+    }
+    if ("projectId" in b || "stageId" in b) {
+      const place = await resolvePlacement("projectId" in b ? b.projectId : task.projectId, b.stageId);
+      if ("error" in place) return fail(place.error);
+      if (place.projectId !== task.projectId || place.stageId !== task.stageId) {
+        task.projectId = place.projectId;
+        task.stageId = place.stageId;
+        task.order = place.order;
       }
     }
     task.updatedAt = nowTs();
