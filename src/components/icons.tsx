@@ -152,12 +152,7 @@ export const IconCopy = (p: P) => (
     <path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" />
   </Base>
 );
-export const IconLeaf = (p: P) => (
-  <Base {...p}>
-    <path d="M20 4C10 4 5 8.5 5 14.5c0 2 .8 3.700 2 4.500C15 19.500 20 14 20 4z" />
-    <path d="M4 21c2-5 5.500-8.500 10-11" />
-  </Base>
-);
+
 export const IconMenu = (p: P) => (
   <Base {...p}>
     <path d="M4 7h16M4 12h16M4 17h16" />

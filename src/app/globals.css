@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  Tông Lá non:
+  Tông Lá non, các màu đậm lấy từ logo Egreen:
   deep   – xanh lá chủ đạo (thanh trên, nút chính, mục menu đang mở)
   water  – xanh lá rất nhạt, nền nhấn; menu – nền menu trái
   sprout – lá non, thanh tiến độ
@@ -12,13 +12,13 @@
   rust   – quá hạn / từ chối
 */
 @theme {
-  --color-deep: #2c7a2e;
-  --color-deep-2: #235f25;
-  --color-deep-3: #256a27;
+  --color-deep: #0a7040;
+  --color-deep-2: #045837;
+  --color-deep-3: #086238;
   --color-water: #e1f1d0;
   --color-water-2: #f1f8ea;
   --color-menu: #e7f4da;
-  --color-sprout: #6baa2f;
+  --color-sprout: #55a630;
   --color-stem: #9cbf86;
   --color-edge: #8db97a;
   --color-paper: #fafdf6;
@@ -91,11 +91,11 @@ body {
   .btn-primary:hover:not(:disabled) {
     border-radius: 6px 16px 6px 16px;
     background: var(--color-deep-3);
-    box-shadow: 0 6px 14px rgb(35 95 37 / 0.28);
+    box-shadow: 0 6px 14px rgb(4 88 55 / 0.28);
     transform: translateY(-2px);
   }
   .btn-primary:active:not(:disabled) {
-    background: #1f5a21;
+    background: #034a2e;
     box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.22);
     transform: translateY(1px);
   }
@@ -169,6 +169,11 @@ body {
   .bar-fill {
     transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+}
+
+/* Nền xanh chuyển màu theo logo; chữ trắng vẫn đạt độ tương phản */
+.brand-bg {
+  background: linear-gradient(100deg, #045837, #0a7040 55%, #0b7d47);
 }
 
 /* Thanh cuộn mảnh cho các vùng cuộn trong */

@@ -13,7 +13,6 @@ import {
   IconFile,
   IconFolder,
   IconHome,
-  IconLeaf,
   IconLogout,
   IconMenu,
   IconSearch,
@@ -24,6 +23,7 @@ import {
   IconUsers,
   IconX,
 } from "./icons";
+import { LogoMark, LogoShort } from "./Logo";
 import { Avatar, Toaster, cx } from "./ui";
 import type { Approval, MeResponse, Project, SummaryResponse, Task } from "@/lib/types";
 import { PEOPLE } from "@/lib/types";
@@ -105,9 +105,7 @@ export function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center bg-paper">
       <div className="flex items-center gap-3 text-deep">
-        <span className="grid size-10 place-items-center rounded-xl bg-deep text-white">
-          <IconLeaf size={22} />
-        </span>
+        <LogoMark size={44} />
         <span className="text-sm font-medium text-ink-2">Đang mở văn phòng…</span>
       </div>
     </div>
@@ -175,7 +173,18 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className={cx("min-h-dvh pt-16", collapsed ? "lg:pl-[72px]" : "lg:pl-72")}>
       {/* Thanh trên */}
-      <header className="on-deep fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-1 bg-deep pr-3 pl-2 text-white sm:gap-2 sm:pr-6 sm:pl-3">
+      <header className="on-deep fixed inset-x-0 top-0 brand-bg z-40 flex h-16 items-center gap-1 pr-3 text-white sm:gap-2 sm:pr-6">
+        <Link
+          href="/"
+          onClick={() => setMenuOpen(false)}
+          aria-label="Egreen, về trang Tổng quan"
+          className={cx(
+            "flex h-full shrink-0 items-center rounded-br-[22px] bg-white pr-4 pl-3 lg:rounded-none",
+            collapsed ? "lg:w-[72px] lg:justify-center lg:px-0" : "lg:w-72 lg:px-6",
+          )}
+        >
+          <LogoShort textClassName={collapsed ? "lg:hidden" : undefined} />
+        </Link>
         <button
           onClick={toggleCollapsed}
           className={cx(iconBtn, "hidden lg:grid")}
@@ -192,15 +201,7 @@ function Shell({ children }: { children: ReactNode }) {
         >
           {menuOpen ? <IconX size={22} /> : <IconMenu size={22} />}
         </button>
-        <Link href="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 rounded-lg pr-2">
-          <span className="grid size-[38px] shrink-0 place-items-center rounded-[11px] bg-white text-deep">
-            <IconLeaf size={22} />
-          </span>
-          <span className="leading-tight">
-            <span className="block text-[17px] font-bold">Egreen</span>
-            <span className="block text-[13px]">Văn phòng số</span>
-          </span>
-        </Link>
+        <span className="hidden text-[17px] font-semibold whitespace-nowrap sm:block">Văn phòng số</span>
         <span className="flex-1" />
         <div className="hidden w-full max-w-[380px] md:block">
           <Search />

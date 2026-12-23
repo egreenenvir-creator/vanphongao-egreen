@@ -4,7 +4,7 @@ import { use, useState } from "react";
 import { browser } from "react-dom";
 import { useRouter } from "next/navigation";
 import { api } from "../client";
-import { IconLeaf } from "../icons";
+import { LogoFull, LogoMark } from "../Logo";
 import { Avatar, Button, cx, inputCls } from "../ui";
 import { PEOPLE, USER_IDS, type UserId } from "@/lib/types";
 
@@ -33,34 +33,23 @@ export default function LoginView() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <section className="relative flex flex-col justify-between overflow-hidden bg-deep px-8 py-10 text-white sm:px-12 lg:py-14">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-water text-deep">
-            <IconLeaf size={22} />
-          </span>
-          <span className="text-lg font-semibold tracking-tight">Egreen</span>
-        </div>
-        <div className="relative z-10 mt-12 lg:mt-0">
-          <h1 className="max-w-md text-[34px] leading-[1.15] font-semibold tracking-tight sm:text-[42px]">
+      <section className="relative flex flex-col justify-between overflow-hidden bg-water-2 px-6 py-8 sm:px-12 lg:py-14">
+        <LogoFull className="relative z-10 h-auto w-[240px] sm:w-[340px]" />
+        <div className="relative z-10 mt-8 lg:mt-0">
+          <h1 className="max-w-md text-[30px] leading-[1.15] font-bold tracking-tight text-balance text-deep-2 sm:text-[42px]">
             Văn phòng số của Ban giám đốc
           </h1>
-          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-water/85">
+          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-2 sm:mt-4">
             Giao việc, trình ký báo giá và hợp đồng, xếp lịch khảo sát, nhắc hạn nộp hồ sơ môi trường, và một trợ lý AI
             cho mỗi người.
           </p>
         </div>
-        <p className="relative z-10 mt-10 text-xs text-water/60">Chỉ dành cho Giám đốc và Phó Giám đốc.</p>
-        {/* Các đường mực nước */}
-        <svg
-          className="pointer-events-none absolute right-0 bottom-0 left-0 h-48 w-full text-water/10"
-          viewBox="0 0 600 200"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M0 80 C 100 60, 200 100, 300 80 S 500 60, 600 80 V200 H0 Z" fill="currentColor" />
-          <path d="M0 120 C 120 100, 220 140, 330 118 S 520 100, 600 120 V200 H0 Z" fill="currentColor" />
-          <path d="M0 160 C 140 145, 260 175, 360 158 S 540 145, 600 160 V200 H0 Z" fill="currentColor" />
-        </svg>
+        <p className="relative z-10 mt-10 hidden text-sm text-muted lg:block">Chỉ dành cho Giám đốc và Phó Giám đốc.</p>
+        {/* Vòng xoáy lá của logo, phóng lớn làm nền */}
+        <LogoMark
+          size={560}
+          className="pointer-events-none absolute -right-52 -bottom-56 hidden max-w-none opacity-[0.16] lg:block"
+        />
       </section>
 
       <section className="flex items-center justify-center px-6 py-12 sm:px-12">
