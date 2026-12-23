@@ -6,13 +6,13 @@ import "@fontsource/be-vietnam-pro/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Văn phòng ảo Egreen",
+  title: "Văn phòng số Egreen",
   description: "Nơi làm việc chung của Ban giám đốc Egreen: giao việc, trình ký, lịch và trợ lý AI.",
   robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e4a43",
+  themeColor: "#2c7a2e",
   width: "device-width",
   initialScale: 1,
 };

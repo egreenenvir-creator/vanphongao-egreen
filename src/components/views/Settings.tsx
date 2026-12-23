@@ -68,7 +68,7 @@ export default function SettingsView() {
           </div>
         </div>
         <form onSubmit={changePassword} className="mt-6 space-y-3">
-          <h2 className="text-[15px] font-semibold">Đổi mật khẩu</h2>
+          <h2 className="text-[17px] font-bold text-deep-2">Đổi mật khẩu</h2>
           <Field label="Mật khẩu hiện tại">
             <input
               type="password"
@@ -96,7 +96,7 @@ export default function SettingsView() {
               onChange={(e) => setF({ ...f, confirm: e.target.value })}
             />
           </Field>
-          <Button type="submit" variant="primary" disabled={busy || !f.current || f.next.length < 8}>
+          <Button type="submit" variant="primary" busy={busy} disabled={!f.current || f.next.length < 8}>
             Đổi mật khẩu
           </Button>
         </form>
@@ -104,7 +104,7 @@ export default function SettingsView() {
 
       <section className="space-y-4">
         <div className="rounded-2xl border border-line bg-white p-5">
-          <h2 className="text-[15px] font-semibold">Hệ thống</h2>
+          <h2 className="text-[17px] font-bold text-deep-2">Hệ thống</h2>
           <dl className="mt-3 space-y-4 text-sm">
             <div>
               <dt className="flex items-center gap-2">
@@ -123,13 +123,13 @@ export default function SettingsView() {
           </dl>
         </div>
         <div className="rounded-2xl border border-line bg-white p-5">
-          <h2 className="text-[15px] font-semibold">Sao lưu</h2>
+          <h2 className="text-[17px] font-bold text-deep-2">Sao lưu</h2>
           <p className="mt-1 text-sm text-muted">
             Tải toàn bộ công việc, hồ sơ trình ký, lịch, tin nhắn và bảng tin về máy dưới dạng file JSON.
           </p>
           <a
             href="/api/export"
-            className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium hover:bg-water-2"
+            className="mt-3 btn btn-secondary h-11 px-4 text-sm"
           >
             <IconDownload size={16} /> Tải dữ liệu sao lưu
           </a>

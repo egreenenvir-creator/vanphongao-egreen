@@ -92,7 +92,7 @@ export default function AssistantView() {
   return (
     <section
       style={offset}
-      className="flex h-[calc(100dvh-12rem-var(--banner))] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-line bg-white lg:h-[calc(100dvh-8rem-var(--banner))]"
+      className="flex h-[calc(100dvh-16.5rem-var(--banner))] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-line bg-white lg:h-[calc(100dvh-13.5rem-var(--banner))]"
     >
       <div className="flex items-center gap-3 border-b border-line-2 px-4 py-3">
         <span className="grid size-9 place-items-center rounded-xl bg-water text-deep">

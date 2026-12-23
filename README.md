@@ -1,4 +1,4 @@
-# Văn phòng ảo Egreen
+# Văn phòng số Egreen
 
 Nơi làm việc chung của Ban giám đốc Công ty Egreen:
 

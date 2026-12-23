@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useMe, useSummary } from "../AppShell";
 import { ProgressBar } from "./Projects";
 import { Avatar, Chip, Empty, Loading, cx } from "../ui";
-import { IconCalendar, IconSpark, IconStamp, IconTasks } from "../icons";
+import { IconCalendar, IconPlus, IconSpark, IconStamp } from "../icons";
 import {
   APPROVAL_TYPES,
   EVENT_COLORS,
@@ -45,7 +45,11 @@ export default function Dashboard() {
   const hm = useClock();
   const xung = pronoun(me.user.salutation);
 
-  if (!s) return <Loading rows={5} />;
+  if (!s) return (
+      <div className="px-4 pt-5 sm:px-8">
+        <Loading rows={5} />
+      </div>
+    );
 
   const dueToday = s.myOpenTasks.filter((t) => t.dueDate === s.today);
   const overdue = s.myOpenTasks.filter((t) => t.dueDate && t.dueDate < s.today);
@@ -61,55 +65,100 @@ export default function Dashboard() {
     ? `Hôm nay có ${parts.join(", ")}.`
     : "Hôm nay chưa có việc gì cần xử lý gấp.";
 
+  const attention = s.pendingForMe.length + s.needRevision.length + overdue.length + dueToday.length;
+
   return (
-    <div className="space-y-6">
-      <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm text-muted">{longDate(s.today)}</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">
+    <>
+      <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 bg-water px-4 py-5 sm:px-8 sm:py-7">
+        <div className="min-w-0">
+          <p className="text-[15px] text-ink-2">{longDate(s.today)}</p>
+          <h1 className="mt-1 text-[26px] leading-tight font-bold tracking-tight text-balance text-deep-2 sm:text-[32px]">
             {greeting(hm)}, {me.user.salutation}
-          </h2>
+          </h1>
           <p className="mt-1.5 max-w-2xl text-[15px] text-ink-2">{sentence}</p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <QuickLink primary href="/cong-viec?tao=1" icon={<IconPlus size={17} />}>
+              Giao việc
+            </QuickLink>
+            <QuickLink href="/trinh-ky?tao=1" icon={<IconStamp size={17} />}>
+              Trình ký
+            </QuickLink>
+            <QuickLink href={`/lich?tao=1&ngay=${s.today}`} icon={<IconCalendar size={17} />}>
+              Thêm lịch
+            </QuickLink>
+            <QuickLink href="/tro-ly-ai" icon={<IconSpark size={17} />}>
+              Hỏi trợ lý
+            </QuickLink>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <QuickLink href="/cong-viec?tao=1" icon={<IconTasks size={16} />}>
-            Giao việc
-          </QuickLink>
-          <QuickLink href="/trinh-ky?tao=1" icon={<IconStamp size={16} />}>
-            Trình ký
-          </QuickLink>
-          <QuickLink href={`/lich?tao=1&ngay=${s.today}`} icon={<IconCalendar size={16} />}>
-            Thêm lịch
-          </QuickLink>
-          <QuickLink href="/tro-ly-ai" icon={<IconSpark size={16} />}>
-            Hỏi trợ lý
-          </QuickLink>
-        </div>
+        <p className="flex items-center gap-3.5 text-deep-2">
+          <strong className="text-[56px] leading-none font-bold tracking-tighter sm:text-[92px]">{attention}</strong>
+          <span className="text-base leading-snug font-semibold sm:text-[19px]">
+            việc cần {xung}
+            <br />
+            xử lý hôm nay
+          </span>
+        </p>
       </section>
 
-      <DayStrip events={s.todayEvents} dueToday={dueToday} hm={hm} today={s.today} />
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <section className="lg:col-span-3">
-          <SectionHead title={`Cần ${xung} xử lý`} />
-          <AttentionList />
-        </section>
-        <section className="lg:col-span-2">
-          <SectionHead title="14 ngày tới" href="/lich" linkText="Mở lịch" />
-          {s.upcoming.length === 0 ? (
-            <Empty title="Chưa có lịch hay hạn chót nào trong 14 ngày tới." />
-          ) : (
-            <ol className="divide-y divide-line-2 rounded-xl border border-line bg-white">
+      <div className="mx-auto max-w-[1400px] space-y-5 px-4 pt-5 sm:px-8 sm:pt-6">
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
+          <div className="min-w-0 space-y-5 xl:col-span-3">
+            <Panel title={`Cần ${xung} xử lý`}>
+              <AttentionList />
+            </Panel>
+            <DayStrip events={s.todayEvents} dueToday={dueToday} hm={hm} today={s.today} />
+            {s.projects.length > 0 && (
+              <Panel title="Dự án đang làm" href="/du-an" linkText="Tất cả dự án">
+                <ul className="-mx-2 space-y-1">
+                  {s.projects.map((p) => (
+                    <li key={p.id}>
+                      <Link href={`/du-an?mo=${p.id}`} className="block rounded-lg px-2 py-2.5 hover:bg-water-2">
+                        <span className="flex items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{p.name}</span>
+                          {p.overdue > 0 && <Chip tone="rust">{p.overdue} việc trễ</Chip>}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[13px] text-muted">
+                          {p.nextTask ? `Tiếp theo: ${p.nextTask}` : p.client || p.code}
+                        </span>
+                        <ProgressBar value={p.progress} expected={p.expected} className="mt-2" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+            <Panel title={`Việc của ${xung}`} href="/cong-viec" linkText="Tất cả công việc">
+              {s.myOpenTasks.length === 0 ? (
+                <Empty
+                  title="Không còn việc nào đang mở."
+                  text="Việc được giao hoặc tự tạo sẽ hiện ở đây, xếp theo hạn chót."
+                />
+              ) : (
+                <ul className="-mx-2 space-y-1">
+                  {s.myOpenTasks.slice(0, 6).map((t) => (
+                    <TaskRow key={t.id} task={t} today={s.today} />
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          </div>
+          <div className="min-w-0 space-y-5 xl:col-span-2">
+            <Panel title="Lịch và nhắc hạn" href="/lich" linkText="Mở lịch">
+              {s.upcoming.length === 0 ? (
+                <Empty title="Chưa có lịch hay hạn chót nào trong 14 ngày tới." />
+              ) : (
+            <ol className="-mx-2 divide-y divide-line-2">
               {s.upcoming.slice(0, 9).map((u) => {
                 const n = diffDays(s.today, u.date);
                 return (
                   <li key={`${u.kind}-${u.id}`}>
-                    <Link href={u.link} className="flex items-center gap-3 px-4 py-2.5 hover:bg-water-2">
-                      <span className="w-12 shrink-0 text-center leading-tight">
-                        <span className={cx("block text-[15px] font-semibold", n < 0 ? "text-rust" : "text-ink")}>
+                    <Link href={u.link} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-water-2">
+                      <span className="w-13 shrink-0 rounded-[10px] bg-water py-1.5 text-center leading-tight">
+                        <span className={cx("block text-[15px] font-semibold", n < 0 ? "text-rust" : "text-deep-2")}>
                           {fmtDateShort(u.date)}
                         </span>
-                        <span className="block text-[11px] text-muted">{weekdayVN(u.date).replace("Thứ ", "T.")}</span>
+                        <span className="block text-[11px] text-ink-2">{weekdayVN(u.date).replace("Thứ ", "T.")}</span>
                       </span>
                       <span
                         className="h-8 w-1 shrink-0 rounded-full"
@@ -144,96 +193,104 @@ export default function Dashboard() {
                 );
               })}
             </ol>
-          )}
-        </section>
+              )}
+            </Panel>
+            <Panel title="Hoạt động gần đây">
+              {s.activity.length === 0 ? (
+                <Empty
+                  title="Chưa có hoạt động."
+                  text="Mỗi lần giao việc, trình ký hay thêm lịch sẽ được ghi lại ở đây."
+                />
+              ) : (
+                <ul className="space-y-3">
+                  {s.activity.slice(0, 7).map((a) => (
+                    <li key={a.id} className="flex gap-3">
+                      <Avatar person={PEOPLE[a.actorId]} size={26} />
+                      <Link href={a.link} className="min-w-0 flex-1 text-sm leading-snug hover:underline">
+                        {a.text}
+                        <span className="block text-xs text-muted">{relativeTime(a.createdAt)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          </div>
+        </div>
       </div>
-
-      {s.projects.length > 0 && (
-        <section>
-          <SectionHead title="Dự án đang làm" href="/du-an" linkText="Tất cả dự án" />
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {s.projects.map((p) => (
-              <li key={p.id}>
-                <Link
-                  href={`/du-an?mo=${p.id}`}
-                  className="block h-full rounded-xl border border-line bg-white px-4 py-3 hover:border-deep-3/40"
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
-                    {p.overdue > 0 && <Chip tone="rust">{p.overdue} việc trễ</Chip>}
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted">
-                    {p.nextTask ? `Tiếp theo: ${p.nextTask}` : p.client || p.code}
-                  </span>
-                  <ProgressBar value={p.progress} expected={p.expected} className="mt-2.5" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <section className="lg:col-span-3">
-          <SectionHead title={`Việc của ${xung}`} href="/cong-viec" linkText="Tất cả công việc" />
-          {s.myOpenTasks.length === 0 ? (
-            <Empty
-              title="Không còn việc nào đang mở."
-              text="Việc được giao hoặc tự tạo sẽ hiện ở đây, xếp theo hạn chót."
-            />
-          ) : (
-            <ul className="space-y-2">
-              {s.myOpenTasks.slice(0, 6).map((t) => (
-                <TaskRow key={t.id} task={t} today={s.today} />
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="lg:col-span-2">
-          <SectionHead title="Hoạt động gần đây" />
-          {s.activity.length === 0 ? (
-            <Empty title="Chưa có hoạt động." text="Mỗi lần giao việc, trình ký hay thêm lịch sẽ được ghi lại ở đây." />
-          ) : (
-            <ul className="space-y-3">
-              {s.activity.slice(0, 7).map((a) => (
-                <li key={a.id} className="flex gap-3">
-                  <Avatar person={PEOPLE[a.actorId]} size={24} />
-                  <Link href={a.link} className="min-w-0 flex-1 text-sm leading-snug hover:underline">
-                    {a.text}
-                    <span className="block text-xs text-muted">{relativeTime(a.createdAt)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-    </div>
+    </>
   );
 }
 
-function QuickLink({ href, icon, children }: { href: string; icon: React.ReactNode; children: React.ReactNode }) {
+function QuickLink({
+  href,
+  icon,
+  primary,
+  children,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  primary?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <Link
-      href={href}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink hover:border-deep-3/40 hover:bg-water-2"
-    >
-      <span className="text-deep-3">{icon}</span>
+    <Link href={href} className={cx("btn h-11 px-4 text-sm", primary ? "btn-primary" : "btn-secondary")}>
+      {icon}
       {children}
     </Link>
   );
 }
 
-function SectionHead({ title, href, linkText }: { title: string; href?: string; linkText?: string }) {
+function Panel({
+  title,
+  href,
+  linkText,
+  children,
+}: {
+  title: string;
+  href?: string;
+  linkText?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="mb-3 flex items-baseline justify-between">
-      <h3 className="text-[15px] font-semibold">{title}</h3>
-      {href && (
-        <Link href={href} className="text-sm text-deep-3 hover:underline">
-          {linkText}
-        </Link>
-      )}
-    </div>
+    <section className="rounded-2xl border border-line bg-white p-4 sm:p-5">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-bold text-deep-2 sm:text-[19px]">{title}</h2>
+        {href && (
+          <Link href={href} className="shrink-0 text-sm text-deep underline underline-offset-2 hover:text-deep-2">
+            {linkText}
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function AttentionRow({
+  href,
+  title,
+  sub,
+  chip,
+  action,
+}: {
+  href: string;
+  title: string;
+  sub?: React.ReactNode;
+  chip: React.ReactNode;
+  action: string;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-3">
+      <span className="min-w-0 flex-[1_1_200px]">
+        <span className="block text-[15px] leading-snug font-medium">{title}</span>
+        {sub && <span className="mt-0.5 block truncate text-[13px] text-muted">{sub}</span>}
+      </span>
+      {chip}
+      <Link href={href} aria-label={`${action}: ${title}`} className="btn btn-secondary h-11 px-4 text-sm">
+        {action}
+      </Link>
+    </li>
   );
 }
 
@@ -241,51 +298,49 @@ function AttentionList() {
   const me = useMe();
   const { data: s } = useSummary();
   if (!s) return null;
-  const overdue = s.myOpenTasks.filter((t) => t.dueDate && t.dueDate < s.today);
-  const empty = !s.pendingForMe.length && !s.needRevision.length && !overdue.length;
-  if (empty) {
+  // Việc quá hạn lên trước, rồi tới việc đến hạn hôm nay
+  const due = s.myOpenTasks
+    .filter((t) => t.dueDate && t.dueDate <= s.today)
+    .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
+  if (!s.pendingForMe.length && !s.needRevision.length && !due.length) {
     return (
       <Empty
         title="Không có gì đang chờ."
-        text={`Hồ sơ trình ${pronoun(me.user.salutation)} duyệt, hồ sơ bị yêu cầu bổ sung và việc quá hạn sẽ xuất hiện ở đây.`}
+        text={`Hồ sơ trình ${pronoun(me.user.salutation)} duyệt, hồ sơ bị yêu cầu bổ sung và việc đến hạn sẽ xuất hiện ở đây.`}
       />
     );
   }
   return (
-    <ul className="divide-y divide-line-2 rounded-xl border border-line bg-white">
+    <ul className="divide-y divide-line-2 border-t border-line-2">
       {s.pendingForMe.map((a) => (
-        <li key={a.id}>
-          <Link href={`/trinh-ky?mo=${a.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-water-2">
-            <Chip tone="amber">Chờ duyệt</Chip>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{a.title}</span>
-              <span className="text-xs text-muted">
-                {a.code}, {APPROVAL_TYPES[a.type].toLowerCase()}
-                {a.amount ? `, ${fmtMoney(a.amount)}` : ""}, trình {relativeTime(a.createdAt)}
-              </span>
-            </span>
-            <Avatar person={PEOPLE[a.submitterId]} size={24} />
-          </Link>
-        </li>
+        <AttentionRow
+          key={a.id}
+          href={`/trinh-ky?mo=${a.id}`}
+          title={a.title}
+          sub={`${a.code}, ${APPROVAL_TYPES[a.type].toLowerCase()}${a.amount ? `, ${fmtMoney(a.amount)}` : ""}, trình ${relativeTime(a.createdAt)}`}
+          chip={<Chip tone="amber">Chờ duyệt</Chip>}
+          action="Xem, duyệt"
+        />
       ))}
       {s.needRevision.map((a) => (
-        <li key={a.id}>
-          <Link href={`/trinh-ky?mo=${a.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-water-2">
-            <Chip tone="rust">Cần bổ sung</Chip>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{a.title}</span>
-              <span className="block truncate text-xs text-muted">{a.decisionNote}</span>
-            </span>
-          </Link>
-        </li>
+        <AttentionRow
+          key={a.id}
+          href={`/trinh-ky?mo=${a.id}`}
+          title={a.title}
+          sub={a.decisionNote}
+          chip={<Chip tone="rust">Cần bổ sung</Chip>}
+          action="Bổ sung"
+        />
       ))}
-      {overdue.map((t) => (
-        <li key={t.id}>
-          <Link href={`/cong-viec?mo=${t.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-water-2">
-            <Chip tone="rust">{dueInfo(t.dueDate!, s.today).text}</Chip>
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{t.title}</span>
-          </Link>
-        </li>
+      {due.map((t) => (
+        <AttentionRow
+          key={t.id}
+          href={`/cong-viec?mo=${t.id}`}
+          title={t.title}
+          sub={t.category}
+          chip={<Chip tone={t.dueDate! < s.today ? "rust" : "amber"}>{dueInfo(t.dueDate!, s.today).text}</Chip>}
+          action="Mở việc"
+        />
       ))}
     </ul>
   );
@@ -297,17 +352,17 @@ function TaskRow({ task, today }: { task: Task; today: string }) {
     <li>
       <Link
         href={`/cong-viec?mo=${task.id}`}
-        className="block rounded-xl border border-line bg-white px-4 py-3 hover:border-deep-3/40"
+        className="block rounded-lg px-2 py-2.5 hover:bg-water-2"
       >
         <div className="flex items-center gap-3">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{task.title}</span>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{task.title}</span>
           {due && (
             <Chip tone={due.tone === "over" ? "rust" : due.tone === "later" ? "neutral" : "amber"}>{due.text}</Chip>
           )}
         </div>
         <div className="mt-2 flex items-center gap-3">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line-2">
-            <div className="h-full rounded-full bg-deep-3" style={{ width: `${task.progress}%` }} />
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-line-2">
+            <div className="h-full bar-fill rounded-full bg-sprout" style={{ width: `${task.progress}%` }} />
           </div>
           <span className="w-9 text-right text-xs text-muted">{task.progress}%</span>
         </div>
@@ -365,7 +420,7 @@ function DayStrip({ events, dueToday, hm, today }: { events: CalEvent[]; dueToda
   return (
     <section className="rounded-2xl border border-line bg-white p-4 sm:p-5" aria-label="Nhịp ngày hôm nay">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-[15px] font-semibold">Nhịp ngày hôm nay</h3>
+        <h2 className="text-lg font-bold text-deep-2 sm:text-[19px]">Nhịp ngày hôm nay</h2>
         <p className="text-sm text-muted">
           {timed.length + allDay.length === 0
             ? "Chưa có lịch nào hôm nay"
@@ -399,7 +454,7 @@ function DayStrip({ events, dueToday, hm, today }: { events: CalEvent[]; dueToda
       )}
 
       <div className="scroll-thin -mx-1 overflow-x-auto px-1">
-        <div className="relative min-w-[640px]">
+        <div className="relative min-w-[540px]">
           {/* Thang giờ */}
           <div className="relative h-5 text-[11px] text-muted">
             {hours.map((h) => (

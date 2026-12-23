@@ -152,9 +152,21 @@ export const IconCopy = (p: P) => (
     <path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" />
   </Base>
 );
-export const IconDrop = (p: P) => (
+export const IconLeaf = (p: P) => (
   <Base {...p}>
-    <path d="M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z" />
+    <path d="M20 4C10 4 5 8.5 5 14.5c0 2 .8 3.700 2 4.500C15 19.500 20 14 20 4z" />
+    <path d="M4 21c2-5 5.500-8.500 10-11" />
+  </Base>
+);
+export const IconMenu = (p: P) => (
+  <Base {...p}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </Base>
+);
+export const IconSearch = (p: P) => (
+  <Base {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.500-3.500" />
   </Base>
 );
 export const IconFolder = (p: P) => (
@@ -171,5 +183,17 @@ export const IconArrowLeft = (p: P) => (
 export const IconCheck = (p: P) => (
   <Base {...p}>
     <path d="m5.5 12.5 4 4 9-9.5" />
+  </Base>
+);
+export const IconFile = (p: P) => (
+  <Base {...p}>
+    <path d="M6 3.500h8l4.500 4.500v12.500H6z" />
+    <path d="M14 3.500V8h4.500M9 12.500h6.500M9 16h6.500" />
+  </Base>
+);
+export const IconUsers = (p: P) => (
+  <Base {...p}>
+    <circle cx="9" cy="8.500" r="3.500" />
+    <path d="M2.800 19.500c.6-3.600 3-5.500 6.200-5.500s5.600 1.900 6.200 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.400c2 .7 3.300 2.400 3.700 5.100" />
   </Base>
 );

@@ -106,7 +106,7 @@ function Chat() {
   return (
     <section
       style={offset}
-      className="flex h-[calc(100dvh-15rem-var(--banner))] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-line bg-white lg:h-[calc(100dvh-8rem-var(--banner))]"
+      className="flex h-[calc(100dvh-20rem-var(--banner))] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-line bg-white lg:h-[calc(100dvh-13.5rem-var(--banner))]"
     >
       <div className="flex items-center gap-3 border-b border-line-2 px-4 py-3">
         <Avatar person={me.other} size={34} />
@@ -244,7 +244,7 @@ function Board() {
               type="checkbox"
               checked={f.pinned}
               onChange={(e) => setF({ ...f, pinned: e.target.checked })}
-              className="accent-[#0e4a43]"
+              className="accent-deep"
             />
             Ghim lên đầu
           </label>
@@ -252,7 +252,7 @@ function Board() {
             <Button type="button" onClick={() => setWriting(false)}>
               Huỷ
             </Button>
-            <Button type="submit" variant="primary" disabled={busy || !f.title.trim()}>
+            <Button type="submit" variant="primary" busy={busy} disabled={!f.title.trim()}>
               Đăng thông báo
             </Button>
           </div>

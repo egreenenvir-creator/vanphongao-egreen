@@ -313,7 +313,7 @@ function TaskCard({ task, sub, today, onOpen }: { task: Task; sub: string; today
       </span>
       {task.status !== "done" && task.progress > 0 && (
         <span className="absolute right-0 bottom-0 left-0 h-[3px] bg-line-2">
-          <span className="block h-full bg-deep-3" style={{ width: `${task.progress}%` }} />
+          <span className="bar-fill block h-full bg-sprout" style={{ width: `${task.progress}%` }} />
         </span>
       )}
     </button>
@@ -422,7 +422,7 @@ export function CreateTask({
       footer={
         <>
           <Button onClick={onClose}>Huỷ</Button>
-          <Button variant="primary" type="submit" form="create-task" disabled={busy || !f.title.trim()}>
+          <Button variant="primary" type="submit" form="create-task" busy={busy} disabled={!f.title.trim()}>
             {f.assigneeId === me.user.id ? "Tạo việc" : "Giao việc"}
           </Button>
         </>
@@ -680,7 +680,7 @@ export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void 
             onMouseUp={() => progress !== task.progress && patch({ progress })}
             onTouchEnd={() => progress !== task.progress && patch({ progress })}
             onKeyUp={() => progress !== task.progress && patch({ progress })}
-            className="w-full accent-[#13605a]"
+            className="w-full accent-deep"
             aria-label="Tiến độ"
           />
         </div>

@@ -151,7 +151,7 @@ export default function CalendarView() {
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h2 className="mr-auto text-lg font-semibold">{monthLabel(cursor.y, cursor.m)}</h2>
           <label className="mr-2 flex items-center gap-2 text-sm text-ink-2">
-            <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} className="accent-[#0e4a43]" />
+            <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} className="accent-deep" />
             Chỉ lịch của tôi
           </label>
           <Button size="sm" onClick={() => shift(-1)} aria-label="Tháng trước">
@@ -423,7 +423,7 @@ function EventForm({ event, date, onClose }: { event: CalEvent | null; date: str
             </Button>
           )}
           <Button onClick={onClose}>Đóng</Button>
-          <Button variant="primary" type="submit" form="event-form" disabled={busy || !f.title.trim() || !f.date}>
+          <Button variant="primary" type="submit" form="event-form" busy={busy} disabled={!f.title.trim() || !f.date}>
             {event ? "Lưu lịch" : "Thêm lịch"}
           </Button>
         </>
@@ -485,7 +485,7 @@ function EventForm({ event, date, onClose }: { event: CalEvent | null; date: str
                   type="checkbox"
                   checked={f.participants.includes(id)}
                   onChange={() => toggle(id)}
-                  className="accent-[#0e4a43]"
+                  className="accent-deep"
                 />
                 <Avatar person={PEOPLE[id]} size={22} />
                 {PEOPLE[id].title}

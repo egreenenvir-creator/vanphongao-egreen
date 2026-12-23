@@ -254,8 +254,8 @@ function ApprovalForm({ open, onClose }: { open: boolean; onClose: () => void })
       footer={
         <>
           <Button onClick={onClose}>Huỷ</Button>
-          <Button variant="primary" type="submit" form="create-approval" disabled={busy || !f.title.trim()}>
-            Trình ký
+          <Button variant="primary" type="submit" form="create-approval" busy={busy} disabled={!f.title.trim()}>
+            {busy ? "Đang gửi" : "Trình ký"}
           </Button>
         </>
       }
@@ -281,22 +281,25 @@ function ApprovalDetail({ item, onClose }: { item: Approval; onClose: () => void
   const [note, setNote] = useState("");
   const [editing, setEditing] = useState(false);
   const [f, setF] = useState<FormState>(toForm(item));
-  const [busy, setBusy] = useState(false);
+  const [acting, setActing] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+  const busy = acting !== null;
   const isApprover = item.approverId === me.user.id;
   const isSubmitter = item.submitterId === me.user.id;
 
   async function act(action: string, extra: Record<string, unknown> = {}, msg?: string) {
-    setBusy(true);
+    setActing(action);
     try {
       await api(`/api/approvals/${item.id}`, { method: "PATCH", body: { action, note, ...extra } });
       if (msg) toast(msg);
       setNote("");
       setEditing(false);
+      setRejecting(false);
       refresh(KEY);
     } catch (e) {
       toastError(e);
     } finally {
-      setBusy(false);
+      setActing(null);
     }
   }
 
@@ -358,6 +361,7 @@ function ApprovalDetail({ item, onClose }: { item: Approval; onClose: () => void
               <Button onClick={() => setEditing(false)}>Huỷ</Button>
               <Button
                 variant="primary"
+                busy={acting === "resubmit"}
                 disabled={busy || !f.title.trim()}
                 onClick={() => act("resubmit", { fields: f }, `Đã trình lại ${me.other.title}`)}
               >
@@ -404,17 +408,49 @@ function ApprovalDetail({ item, onClose }: { item: Approval; onClose: () => void
               onChange={(e) => setNote(e.target.value)}
               placeholder="Bắt buộc khi từ chối hoặc yêu cầu bổ sung"
             />
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="primary" disabled={busy} onClick={() => act("approve", {}, `Đã duyệt ${item.code}`)}>
-                Duyệt
-              </Button>
-              <Button disabled={busy} onClick={() => act("revise", {}, "Đã yêu cầu bổ sung")}>
-                Yêu cầu bổ sung
-              </Button>
-              <Button variant="quiet-danger" disabled={busy} onClick={() => act("reject", {}, `Đã từ chối ${item.code}`)}>
-                Từ chối
-              </Button>
-            </div>
+            {rejecting ? (
+              <div className="mt-3">
+                <p className="mb-2 text-sm font-medium">Bạn chắc chắn muốn từ chối hồ sơ này?</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="danger"
+                    busy={acting === "reject"}
+                    onClick={() => act("reject", {}, `Đã từ chối ${item.code}`)}
+                  >
+                    Đúng, từ chối
+                  </Button>
+                  <Button disabled={busy} onClick={() => setRejecting(false)}>
+                    Quay lại
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  variant="primary"
+                  busy={acting === "approve"}
+                  disabled={busy}
+                  onClick={() => act("approve", {}, `Đã duyệt ${item.code}`)}
+                >
+                  Duyệt
+                </Button>
+                <Button
+                  busy={acting === "revise"}
+                  disabled={busy}
+                  onClick={() => act("revise", {}, "Đã yêu cầu bổ sung")}
+                >
+                  Yêu cầu bổ sung
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={busy || !note.trim()}
+                  title={note.trim() ? undefined : "Ghi lý do trước khi từ chối"}
+                  onClick={() => setRejecting(true)}
+                >
+                  Từ chối
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
@@ -468,7 +504,7 @@ function ApprovalDetail({ item, onClose }: { item: Approval; onClose: () => void
               placeholder="Thêm ghi chú vào hồ sơ…"
               className={inputCls}
             />
-            <Button type="submit" disabled={busy || !note.trim()}>
+            <Button type="submit" busy={busy} disabled={!note.trim()}>
               Ghi
             </Button>
           </form>

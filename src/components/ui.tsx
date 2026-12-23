@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode, type ButtonHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { IconX } from "./icons";
+import { IconCheck, IconX } from "./icons";
 import { useToasts } from "./client";
 import { PEOPLE, USER_IDS, type Person, type UserId } from "@/lib/types";
 
@@ -43,33 +43,52 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger" | "quiet-danger";
   size?: "sm" | "md";
   icon?: ReactNode;
+  /** Đang xử lý: khoá nút và hiện vòng quay */
+  busy?: boolean;
 };
 
-export function Button({ variant = "secondary", size = "md", icon, className, children, ...rest }: BtnProps) {
+export function Button({ variant = "secondary", size = "md", icon, busy, disabled, className, children, ...rest }: BtnProps) {
   return (
     <button
       {...rest}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-10 px-3.5 text-sm",
-        variant === "primary" && "bg-deep text-white hover:bg-deep-3",
-        variant === "secondary" && "border border-line bg-white text-ink hover:border-deep-3/40 hover:bg-water-2",
-        variant === "ghost" && "text-ink-2 hover:bg-line-2",
-        variant === "danger" && "bg-rust text-white hover:bg-rust/90",
-        variant === "quiet-danger" && "text-rust hover:bg-rust-bg",
+        "btn",
+        size === "sm" ? "h-9 px-3 text-[13px]" : "h-11 px-4 text-sm",
+        variant === "primary" && "btn-primary",
+        variant === "secondary" && "btn-secondary",
+        variant === "ghost" && "btn-ghost",
+        (variant === "danger" || variant === "quiet-danger") && "btn-danger",
         className,
       )}
     >
-      {icon}
+      {busy ? <Spinner /> : icon}
       {children}
     </button>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg
+      className="size-4 animate-spin motion-reduce:[animation-duration:2.4s]"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3a9 9 0 1 1-9 9" />
+    </svg>
   );
 }
 
 /* ---------------- Trường nhập ---------------- */
 
 export const inputBase =
-  "rounded-lg border border-line bg-white px-3 py-2 text-[15px] text-ink placeholder:text-muted/70 focus:border-deep-3 focus:outline-none focus:ring-2 focus:ring-water";
+  "rounded-[10px] border-[1.5px] border-[#a9c79a] bg-white px-3 py-2 text-[15px] text-ink transition-[border-color,box-shadow] placeholder:text-muted hover:border-[#5e9a4c] focus:border-deep focus:outline-none focus:ring-3 focus:ring-[#d3ebbe]";
 export const inputCls = `w-full ${inputBase}`;
 
 export function Field({
@@ -169,10 +188,10 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
-        className="anim-rise flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-[0_20px_60px_-20px_rgba(10,58,52,.45)] sm:max-w-xl sm:rounded-2xl"
+        className="anim-rise flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-[0_20px_60px_-20px_rgba(31,58,27,.45)] sm:max-w-xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between border-b border-line-2 px-5 py-3.5">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="text-lg font-bold text-deep-2">{title}</h2>
           <button onClick={onClose} className="rounded-md p-1 text-muted hover:bg-line-2" aria-label="Đóng">
             <IconX />
           </button>
@@ -206,7 +225,7 @@ export function Drawer({
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
-        className="anim-rise flex h-full w-full flex-col bg-white shadow-[-20px_0_60px_-30px_rgba(10,58,52,.5)] sm:max-w-[520px]"
+        className="anim-rise flex h-full w-full flex-col bg-white shadow-[-20px_0_60px_-30px_rgba(31,58,27,.5)] sm:max-w-[520px]"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line-2 px-5 py-4">
           <div className="min-w-0 flex-1">{title}</div>
@@ -278,10 +297,11 @@ export function Toaster() {
           key={t.id}
           role="status"
           className={cx(
-            "anim-rise pointer-events-auto max-w-md rounded-lg px-4 py-2.5 text-sm font-medium shadow-lg",
+            "anim-rise pointer-events-auto flex max-w-md items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium shadow-lg",
             t.tone === "ok" ? "bg-deep-2 text-white" : "bg-rust text-white",
           )}
         >
+          {t.tone === "ok" && <IconCheck size={17} />}
           {t.text}
         </div>
       ))}

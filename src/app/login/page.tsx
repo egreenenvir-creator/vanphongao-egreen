@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Splash } from "@/components/AppShell";
 import LoginView from "@/components/views/Login";
 
-export const metadata: Metadata = { title: "Đăng nhập – Văn phòng ảo Egreen" };
+export const metadata: Metadata = { title: "Đăng nhập – Văn phòng số Egreen" };
 
 export default function LoginPage() {
   return (

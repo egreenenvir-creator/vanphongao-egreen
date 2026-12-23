@@ -106,7 +106,7 @@ export async function ensureSeed(): Promise<void> {
   await saveOne("posts", {
     id: newId(),
     authorId: "giamdoc",
-    title: "Chào mừng đến Văn phòng ảo Egreen",
+    title: "Chào mừng đến Văn phòng số Egreen",
     content:
       "Đây là nơi Ban giám đốc giao việc, trình ký, xếp lịch và trao đổi với nhau.\n\n" +
       "- Giao việc: mục Công việc\n- Trình báo giá, hợp đồng, đề nghị thanh toán: mục Trình ký\n" +

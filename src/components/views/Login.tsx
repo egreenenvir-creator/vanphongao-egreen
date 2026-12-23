@@ -4,7 +4,7 @@ import { use, useState } from "react";
 import { browser } from "react-dom";
 import { useRouter } from "next/navigation";
 import { api } from "../client";
-import { IconDrop } from "../icons";
+import { IconLeaf } from "../icons";
 import { Avatar, Button, cx, inputCls } from "../ui";
 import { PEOPLE, USER_IDS, type UserId } from "@/lib/types";
 
@@ -36,13 +36,13 @@ export default function LoginView() {
       <section className="relative flex flex-col justify-between overflow-hidden bg-deep px-8 py-10 text-white sm:px-12 lg:py-14">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-water text-deep">
-            <IconDrop size={22} />
+            <IconLeaf size={22} />
           </span>
           <span className="text-lg font-semibold tracking-tight">Egreen</span>
         </div>
         <div className="relative z-10 mt-12 lg:mt-0">
           <h1 className="max-w-md text-[34px] leading-[1.15] font-semibold tracking-tight sm:text-[42px]">
-            Văn phòng ảo của Ban giám đốc
+            Văn phòng số của Ban giám đốc
           </h1>
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-water/85">
             Giao việc, trình ký báo giá và hợp đồng, xếp lịch khảo sát, nhắc hạn nộp hồ sơ môi trường, và một trợ lý AI
@@ -112,7 +112,7 @@ export default function LoginView() {
                   {error}
                 </p>
               )}
-              <Button type="submit" variant="primary" disabled={busy || !password} className="mt-4 w-full">
+              <Button type="submit" variant="primary" busy={busy} disabled={!password} className="mt-4 w-full">
                 {busy ? "Đang vào…" : `Vào văn phòng`}
               </Button>
             </div>

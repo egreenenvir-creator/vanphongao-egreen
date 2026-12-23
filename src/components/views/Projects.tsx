@@ -61,7 +61,7 @@ export function ProgressBar({ value, expected, className }: { value: number; exp
     >
       <span className="relative h-2 flex-1 rounded-full bg-line-2">
         <span
-          className={cx("block h-full rounded-full", value === 100 ? "bg-leaf" : late ? "bg-amber" : "bg-deep-3")}
+          className={cx("bar-fill block h-full rounded-full", value === 100 ? "bg-leaf" : late ? "bg-amber" : "bg-sprout")}
           style={{ width: `${value}%` }}
         />
         {expected !== undefined && value < 100 && (
@@ -263,7 +263,7 @@ function CreateProject({ open, onClose }: { open: boolean; onClose: () => void }
       footer={
         <>
           <Button onClick={onClose}>Huỷ</Button>
-          <Button variant="primary" type="submit" form="create-project" disabled={busy || !f.name.trim()}>
+          <Button variant="primary" type="submit" form="create-project" busy={busy} disabled={!f.name.trim()}>
             Tạo dự án
           </Button>
         </>
@@ -570,7 +570,7 @@ function StageTrack({ st }: { st: ProjectStats }) {
                 )}
               >
                 <span
-                  className="absolute inset-x-0 bottom-0 bg-[#a9d6cc]"
+                  className="absolute inset-x-0 bottom-0 bg-[#c5e3a8] transition-[height] duration-500"
                   style={{ height: `${s.progress}%` }}
                   aria-hidden="true"
                 />
@@ -882,7 +882,7 @@ function EditProject({
             </Button>
           )}
           <Button onClick={onClose}>Huỷ</Button>
-          <Button variant="primary" type="submit" form="edit-project" disabled={busy || !f.name.trim()}>
+          <Button variant="primary" type="submit" form="edit-project" busy={busy} disabled={!f.name.trim()}>
             Lưu
           </Button>
         </>

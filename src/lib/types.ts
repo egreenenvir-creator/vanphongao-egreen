@@ -242,7 +242,7 @@ export const EVENT_TYPES: Record<EventType, string> = {
 };
 
 export const EVENT_COLORS: Record<EventType, string> = {
-  hop: "#0E4A43",
+  hop: "#14746F",
   khach_hang: "#1F6F8B",
   hien_truong: "#5B7F2B",
   han_nop: "#B5432A",
