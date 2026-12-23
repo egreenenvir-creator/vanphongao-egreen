@@ -333,6 +333,15 @@ export interface SummaryResponse {
   unreadActivity: number;
   unreadMessages: number;
   projects: ProjectCard[];
+  overview: Overview;
+}
+
+/** Số liệu toàn công ty cho biểu đồ trên trang Tổng quan */
+export interface Overview {
+  openTasks: number;
+  due: { late: number; soon: number; later: number; none: number };
+  weeks: { label: string; range: string; count: number }[];
+  money: { total: number; paid: number; rows: { key: string; label: string; amount: number; late: boolean }[] };
 }
 
 /** Dự án đang làm, rút gọn cho trang Tổng quan */

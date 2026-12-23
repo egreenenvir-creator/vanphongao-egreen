@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMe, useSummary } from "../AppShell";
+import OverviewCharts from "./Overview";
 import { ProgressBar } from "./Projects";
 import { Avatar, Chip, Empty, Loading, cx } from "../ui";
 import { IconCalendar, IconPlus, IconSpark, IconStamp } from "../icons";
@@ -102,6 +103,7 @@ export default function Dashboard() {
       </section>
 
       <div className="mx-auto max-w-[1400px] space-y-5 px-4 pt-5 sm:px-8 sm:pt-6">
+        <OverviewCharts data={s.overview} />
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
           <div className="min-w-0 space-y-5 xl:col-span-3">
             <Panel title={`Cần ${xung} xử lý`}>

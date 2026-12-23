@@ -209,6 +209,9 @@ async function* streamGateway(system: string, messages: Msg[], oidc?: string | n
   });
   if (!res.ok || !res.body) {
     const t = await res.text().catch(() => "");
+    if (t.includes("customer_verification_required")) {
+      throw new Error("tài khoản Vercel cần thêm thẻ thanh toán để dùng AI. Vào Vercel, mục AI Gateway để thêm thẻ rồi hỏi lại");
+    }
     throw new Error(`AI Gateway trả lỗi ${res.status}: ${t.slice(0, 300)}`);
   }
   for await (const data of parseSSE(res.body)) {

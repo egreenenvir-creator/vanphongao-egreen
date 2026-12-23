@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { ok, withUser } from "@/lib/api";
 import { getReadState, listAll } from "@/lib/db";
+import { buildOverview } from "@/lib/overview";
 import { projectStats } from "@/lib/projects";
 import { addDays, todayISO } from "@/lib/time";
 import type {
@@ -151,6 +152,7 @@ export async function GET(req: NextRequest) {
         })
         .sort((a, b) => b.overdue - a.overdue)
         .slice(0, 4),
+      overview: buildOverview(tasks, projects, today),
     };
     return ok(data);
   });
