@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { useMe } from "../AppShell";
 import { api, fetcher, refresh, toast, toastError } from "../client";
@@ -13,6 +14,7 @@ import {
   PEOPLE,
   PROJECT_STATUS,
   TASK_CATEGORIES,
+  type Client,
   type Payment,
   type Project,
   type ProjectStatus,
@@ -36,6 +38,7 @@ export default function ProjectsView() {
   const { data: tasks } = useSWR<Task[]>(TASKS, fetcher, { refreshInterval: 20000 });
   const [openId, setOpenId] = useUrlState("mo");
   const [creating, setCreating] = useUrlState("tao");
+  const updateUrl = useUrlUpdate();
 
   if (!projects || !tasks) return <Loading rows={5} />;
   const open = projects.find((p) => p.id === openId);
@@ -44,7 +47,9 @@ export default function ProjectsView() {
   return (
     <>
       <ProjectList projects={projects} tasks={tasks} onOpen={setOpenId} onCreate={() => setCreating("1")} />
-      <CreateProject open={creating !== null} onClose={() => setCreating(null)} />
+      {creating !== null && (
+        <CreateProject onClose={() => updateUrl({ tao: null, hopdong: null, ten: null, khach: null, tien: null })} />
+      )}
     </>
   );
 }
@@ -221,14 +226,18 @@ function ProjectDue({ project, late }: { project: Project; late?: boolean }) {
 
 /* ---------------- Tạo dự án ---------------- */
 
-function CreateProject({ open, onClose }: { open: boolean; onClose: () => void }) {
+function CreateProject({ onClose }: { onClose: () => void }) {
   const me = useMe();
   const update = useUrlUpdate();
+  // Mở từ một hợp đồng thì điền sẵn tên và khách hàng
+  const params = useSearchParams();
+  const dealId = params.get("hopdong");
+  const { data: clients } = useSWR<Client[]>("/api/clients", fetcher);
   const empty = {
     templateId: TEMPLATES[0].id,
     category: "Khác",
-    name: "",
-    client: "",
+    name: dealId ? (params.get("ten") ?? "") : "",
+    client: dealId ? (params.get("khach") ?? "") : "",
     startDate: todayISO(),
     dueDate: "",
     managerId: me.user.id as UserId,
@@ -243,11 +252,10 @@ function CreateProject({ open, onClose }: { open: boolean; onClose: () => void }
     e.preventDefault();
     setBusy(true);
     try {
-      const p = await api<Project>(KEY, { method: "POST", body: f });
+      const p = await api<Project>(KEY, { method: "POST", body: { ...f, dealId: dealId ?? undefined } });
       toast(`Đã tạo dự án ${p.code}`);
-      refresh(KEY, TASKS);
-      setF(empty);
-      update({ tao: null, mo: p.id });
+      refresh(KEY, TASKS, "/api/deals");
+      update({ tao: null, hopdong: null, ten: null, khach: null, tien: null, mo: p.id });
     } catch (err) {
       toastError(err);
     } finally {
@@ -257,7 +265,7 @@ function CreateProject({ open, onClose }: { open: boolean; onClose: () => void }
 
   return (
     <Modal
-      open={open}
+      open
       onClose={onClose}
       title="Tạo dự án"
       footer={
@@ -306,7 +314,17 @@ function CreateProject({ open, onClose }: { open: boolean; onClose: () => void }
           />
         </Field>
         <Field label="Khách hàng">
-          <input className={inputCls} value={f.client} onChange={(e) => setF({ ...f, client: e.target.value })} />
+          <input
+            list="khach-hang"
+            className={inputCls}
+            value={f.client}
+            onChange={(e) => setF({ ...f, client: e.target.value })}
+          />
+          <datalist id="khach-hang">
+            {clients?.map((c) => (
+              <option key={c.id} value={c.name} />
+            ))}
+          </datalist>
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Ngày bắt đầu">

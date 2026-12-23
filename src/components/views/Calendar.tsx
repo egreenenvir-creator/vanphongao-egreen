@@ -15,6 +15,7 @@ import {
   USER_IDS,
   type Approval,
   type CalEvent,
+  type OfficeDoc,
   type EventType,
   type Task,
   type UserId,
@@ -35,7 +36,7 @@ import {
 const KEY = "/api/events";
 
 interface DayItem {
-  kind: "event" | "task" | "approval";
+  kind: "event" | "task" | "approval" | "document";
   id: string;
   title: string;
   color: string;
@@ -50,6 +51,7 @@ export default function CalendarView() {
   const today = todayISO();
   const { data: events } = useSWR<CalEvent[]>(KEY, fetcher, { refreshInterval: 30000 });
   const { data: tasks } = useSWR<Task[]>("/api/tasks", fetcher);
+  const { data: documents } = useSWR<OfficeDoc[]>("/api/documents", fetcher);
   const { data: approvals } = useSWR<Approval[]>("/api/approvals", fetcher);
   const [dayParam, setDayParam] = useUrlState("ngay");
   const [monthParam, setMonthParam] = useUrlState("thang");
@@ -106,6 +108,17 @@ export default function CalendarView() {
         sub: `Hạn duyệt, ${PEOPLE[a.approverId].title}`,
       });
     }
+    for (const x of documents ?? []) {
+      if (!x.expiresAt) continue;
+      push(x.expiresAt, {
+        kind: "document",
+        id: x.id,
+        title: x.title,
+        color: "var(--color-amber)",
+        link: `/tai-lieu?mo=${x.id}`,
+        sub: "Giấy tờ hết hạn",
+      });
+    }
     for (const [d, list] of map) {
       map.set(
         d,
@@ -113,7 +126,7 @@ export default function CalendarView() {
       );
     }
     return map;
-  }, [events, tasks, approvals, mineOnly, me.user.id]);
+  }, [events, tasks, approvals, documents, mineOnly, me.user.id]);
 
   const first = `${cursor.y}-${String(cursor.m).padStart(2, "0")}-01`;
   const offset = weekdayIndexMon(first);

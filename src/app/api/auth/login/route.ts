@@ -11,11 +11,18 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { ensureSeed } from "@/lib/db";
+import { ensureDemoData } from "@/lib/demo-data";
+import { isDemo } from "@/lib/demo-mode";
 import { PEOPLE, isUserId } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
   const body = await readBody<{ userId?: unknown; password?: unknown }>(req);
   if (!isUserId(body.userId)) return fail("Chọn người đăng nhập.");
+  if (isDemo()) {
+    await ensureDemoData();
+    (await cookies()).set(SESSION_COOKIE, await createSessionToken(body.userId), sessionCookieOptions());
+    return ok({ user: PEOPLE[body.userId] });
+  }
   const password = typeof body.password === "string" ? body.password : "";
   if (!password) return fail("Nhập mật khẩu.");
 

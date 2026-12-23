@@ -6,7 +6,7 @@ import { todayISO } from "@/lib/time";
 /** Tải toàn bộ dữ liệu văn phòng (không gồm mật khẩu) để sao lưu */
 export async function GET(req: NextRequest) {
   return withUser(req, async (user) => {
-    const [tasks, approvals, events, messages, posts, activity, projects] = await Promise.all([
+    const [tasks, approvals, events, messages, posts, activity, projects, clients, deals, documents] = await Promise.all([
       listAll("tasks"),
       listAll("approvals"),
       listAll("events"),
@@ -14,6 +14,9 @@ export async function GET(req: NextRequest) {
       listAll("posts"),
       listAll("activity"),
       listAll("projects"),
+      listAll("clients"),
+      listAll("deals"),
+      listAll("documents"),
     ]);
     const data = {
       exportedAt: new Date().toISOString(),
@@ -25,6 +28,9 @@ export async function GET(req: NextRequest) {
       posts,
       activity,
       projects,
+      clients,
+      deals,
+      documents,
     };
     return new Response(JSON.stringify(data, null, 2), {
       headers: {

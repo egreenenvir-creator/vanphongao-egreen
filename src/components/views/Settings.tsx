@@ -6,6 +6,7 @@ import { mutate } from "swr";
 import { useMe } from "../AppShell";
 import { api, toast, toastError } from "../client";
 import { IconDownload, IconLogout } from "../icons";
+import TelegramDemo from "./TelegramDemo";
 import { Avatar, Button, Chip, Field, inputCls } from "../ui";
 
 const STORAGE_TEXT = {
@@ -52,6 +53,16 @@ export default function SettingsView() {
     }
   }
 
+  async function resetDemo() {
+    try {
+      await api("/api/demo/reset", { method: "POST" });
+      await mutate(() => true);
+      toast("Đã đặt lại dữ liệu mẫu");
+    } catch (e) {
+      toastError(e);
+    }
+  }
+
   async function logout() {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
     router.replace("/login");
@@ -67,6 +78,17 @@ export default function SettingsView() {
             <p className="text-sm text-muted">{me.user.title}, Công ty Egreen</p>
           </div>
         </div>
+        {me.flags.demo ? (
+          <div className="mt-6">
+            <h2 className="text-[17px] font-bold text-deep-2">Bản demo</h2>
+            <p className="mt-1 text-sm text-muted">
+              Thêm, sửa, duyệt thoải mái. Muốn quay về như ban đầu thì đặt lại dữ liệu mẫu.
+            </p>
+            <Button className="mt-3" onClick={resetDemo}>
+              Đặt lại dữ liệu mẫu
+            </Button>
+          </div>
+        ) : (
         <form onSubmit={changePassword} className="mt-6 space-y-3">
           <h2 className="text-[17px] font-bold text-deep-2">Đổi mật khẩu</h2>
           <Field label="Mật khẩu hiện tại">
@@ -100,6 +122,7 @@ export default function SettingsView() {
             Đổi mật khẩu
           </Button>
         </form>
+        )}
       </section>
 
       <section className="space-y-4">
@@ -125,7 +148,7 @@ export default function SettingsView() {
         <div className="rounded-2xl border border-line bg-white p-5">
           <h2 className="text-[17px] font-bold text-deep-2">Sao lưu</h2>
           <p className="mt-1 text-sm text-muted">
-            Tải toàn bộ công việc, hồ sơ trình ký, lịch, tin nhắn và bảng tin về máy dưới dạng file JSON.
+            Tải toàn bộ công việc, dự án, khách hàng, tài liệu, trình ký, lịch và tin nhắn về máy dưới dạng file JSON.
           </p>
           <a
             href="/api/export"
@@ -138,6 +161,8 @@ export default function SettingsView() {
           Đăng xuất
         </Button>
       </section>
+
+      {me.flags.demo && <TelegramDemo />}
     </div>
   );
 }

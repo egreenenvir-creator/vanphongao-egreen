@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
+import { isDemo } from "@/lib/demo-mode";
 import { fail, ok, readBody, withUser } from "@/lib/api";
 import {
   SESSION_COOKIE,
@@ -11,6 +12,7 @@ import {
 
 export async function POST(req: NextRequest) {
   return withUser(req, async (user) => {
+    if (isDemo()) return fail("Bản demo không dùng mật khẩu.");
     const b = await readBody<{ current?: unknown; next?: unknown }>(req);
     const current = typeof b.current === "string" ? b.current : "";
     const next = typeof b.next === "string" ? b.next : "";

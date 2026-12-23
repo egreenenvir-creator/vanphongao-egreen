@@ -25,7 +25,7 @@ import {
 } from "./icons";
 import { LogoMark, LogoShort } from "./Logo";
 import { Avatar, Toaster, cx } from "./ui";
-import type { Approval, MeResponse, Project, SummaryResponse, Task } from "@/lib/types";
+import type { Approval, Client, MeResponse, OfficeDoc, Project, SummaryResponse, Task } from "@/lib/types";
 import { PEOPLE } from "@/lib/types";
 import { relativeTime } from "@/lib/time";
 
@@ -40,7 +40,7 @@ export function useMe(): MeResponse {
 /** Chiều cao các dòng cảnh báo phía trên nội dung, để khung chat vừa màn hình */
 export function useBannerOffset(): React.CSSProperties {
   const me = useMe();
-  const px = (me.flags.defaultPassword ? 76 : 0) + (me.flags.storage === "tmp" ? 84 : 0);
+  const px = (me.flags.demo ? 68 : 0) + (me.flags.defaultPassword ? 76 : 0) + (me.flags.storage === "tmp" ? 84 : 0);
   return { ["--banner" as string]: `${px}px` };
 }
 
@@ -66,10 +66,10 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/du-an", label: "Dự án & hồ sơ", icon: IconFolder },
       { href: "/trinh-ky", label: "Trình ký", icon: IconStamp },
-      { label: "Tài liệu & văn bản", icon: IconFile },
+      { href: "/tai-lieu", label: "Tài liệu & văn bản", icon: IconFile },
     ],
   },
-  { label: "Kinh doanh", items: [{ label: "Khách hàng & hợp đồng", icon: IconUsers }] },
+  { label: "Kinh doanh", items: [{ href: "/khach-hang", label: "Khách hàng & hợp đồng", icon: IconUsers }] },
   {
     label: "Hỗ trợ",
     items: [
@@ -92,6 +92,8 @@ const TITLES: Record<string, string> = {
   "/cong-viec": "Công việc",
   "/trinh-ky": "Trình ký",
   "/lich": "Lịch & nhắc hạn",
+  "/khach-hang": "Khách hàng & hợp đồng",
+  "/tai-lieu": "Tài liệu & văn bản",
   "/trao-doi": "Trao đổi",
   "/tro-ly-ai": "Trợ lý AI",
   "/cai-dat": "Cài đặt",
@@ -232,6 +234,12 @@ function Shell({ children }: { children: ReactNode }) {
             <MenuTree path={path} badges={badges} onNavigate={() => setMenuOpen(false)} />
           </nav>
         </div>
+      )}
+
+      {me.flags.demo && (
+        <p className="border-b border-line bg-white px-4 py-3 text-sm text-ink-2 sm:px-8">
+          <strong className="font-semibold text-deep-2">Bản demo.</strong> Khách hàng, số tiền và văn bản đều là ví dụ, tự làm mới mỗi ngày.
+        </p>
       )}
 
       {(me.flags.defaultPassword || me.flags.storage === "tmp") && (
@@ -441,15 +449,19 @@ function Search({ onNavigate }: { onNavigate?: () => void }) {
   const { data: projects } = useSWR<Project[]>(on ? "/api/projects" : null, fetcher);
   const { data: tasks } = useSWR<Task[]>(on ? "/api/tasks" : null, fetcher);
   const { data: approvals } = useSWR<Approval[]>(on ? "/api/approvals" : null, fetcher);
+  const { data: clients } = useSWR<Client[]>(on ? "/api/clients" : null, fetcher);
+  const { data: documents } = useSWR<OfficeDoc[]>(on ? "/api/documents" : null, fetcher);
   const [close] = useState(() => () => setOpen(false));
   useOutsideClose(ref, on, close);
 
-  const loading = !projects || !tasks || !approvals;
+  const loading = !projects || !tasks || !approvals || !clients || !documents;
   const hits = !on
     ? []
     : [
+        ...(clients ?? []).map((c) => ({ id: c.id, kind: "Khách hàng", title: c.name, sub: c.industry || c.code, text: `${c.code} ${c.name} ${c.contacts.map((x) => x.name).join(" ")}`, href: `/khach-hang?mo=${c.id}` })),
         ...(projects ?? []).map((p) => ({ id: p.id, kind: "Dự án", title: p.name, sub: p.client || p.code, text: `${p.code} ${p.name} ${p.client}`, href: `/du-an?mo=${p.id}` })),
         ...(approvals ?? []).map((a) => ({ id: a.id, kind: "Trình ký", title: a.title, sub: a.partner || a.code, text: `${a.code} ${a.title} ${a.partner ?? ""}`, href: `/trinh-ky?mo=${a.id}` })),
+        ...(documents ?? []).map((d) => ({ id: d.id, kind: "Tài liệu", title: d.title, sub: d.number || d.party || "", text: `${d.number ?? ""} ${d.title} ${d.party ?? ""}`, href: `/tai-lieu?mo=${d.id}` })),
         ...(tasks ?? []).map((t) => ({ id: t.id, kind: "Công việc", title: t.title, sub: PEOPLE[t.assigneeId].title, text: t.title, href: `/cong-viec?mo=${t.id}` })),
       ]
         .filter((h) => plain(h.text).includes(term))
@@ -482,8 +494,8 @@ function Search({ onNavigate }: { onNavigate?: () => void }) {
               setOpen(true);
             }}
             onFocus={() => setOpen(true)}
-            placeholder="Tìm việc, dự án, hồ sơ"
-            aria-label="Tìm việc, dự án, hồ sơ"
+            placeholder="Tìm việc, khách, hồ sơ"
+            aria-label="Tìm việc, khách hàng, hồ sơ, tài liệu"
             className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
           />
         </label>

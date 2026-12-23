@@ -168,7 +168,7 @@ export default function Dashboard() {
                           background:
                             u.kind === "event" && u.type
                               ? EVENT_COLORS[u.type]
-                              : u.kind === "approval" || u.kind === "payment"
+                              : u.kind === "approval" || u.kind === "payment" || u.kind === "document"
                                 ? "var(--color-amber)"
                                 : "var(--color-rust)",
                         }}
@@ -184,6 +184,8 @@ export default function Dashboard() {
                                 ? "Hạn hoàn thành dự án"
                                 : u.kind === "payment"
                                   ? "Hạn thu tiền"
+                                  : u.kind === "document"
+                                    ? "Giấy tờ hết hạn"
                                   : "Hạn duyệt hồ sơ"}
                         </span>
                       </span>

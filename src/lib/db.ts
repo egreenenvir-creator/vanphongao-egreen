@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { kv } from "./store";
 import type { Activity, ReadState, UserId } from "./types";
 
-export type Collection = "tasks" | "approvals" | "events" | "messages" | "posts" | "activity" | "projects";
+export type Collection = "tasks" | "approvals" | "events" | "messages" | "posts" | "activity" | "projects" | "clients" | "deals" | "documents";
 
 const key = (s: string) => `vpa:${s}`;
 
@@ -71,6 +71,18 @@ export async function nextApprovalCode(year: string): Promise<string> {
 export async function nextProjectCode(year: string): Promise<string> {
   const n = await kv().incr(key(`counter:project:${year}`));
   return `DA-${year}-${String(n).padStart(3, "0")}`;
+}
+
+/** Mã khách hàng: KH-001 */
+export async function nextClientCode(): Promise<string> {
+  const n = await kv().incr(key("counter:client"));
+  return `KH-${String(n).padStart(3, "0")}`;
+}
+
+/** Mã báo giá, hợp đồng theo năm: HD-2026-001 */
+export async function nextDealCode(year: string): Promise<string> {
+  const n = await kv().incr(key(`counter:deal:${year}`));
+  return `HD-${year}-${String(n).padStart(3, "0")}`;
 }
 
 const ACTIVITY_LIMIT = 300;

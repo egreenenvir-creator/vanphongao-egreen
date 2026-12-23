@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import type { NextRequest } from "next/server";
+import { isDemo } from "./demo-mode";
 import { kv } from "./store";
 import { PEOPLE, isUserId, type Person, type UserId } from "./types";
 
@@ -90,7 +91,8 @@ export async function clearLoginFails(uid: UserId): Promise<void> {
 /* ---------- Phiên đăng nhập (cookie ký HMAC) ---------- */
 
 async function secret(): Promise<string> {
-  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  // Khoá riêng cho bản demo, để phiên demo không dùng được trên bản chính
+  if (process.env.SESSION_SECRET) return (isDemo() ? "demo:" : "") + process.env.SESSION_SECRET;
   const store = kv();
   let s = await store.get("vpa:secret");
   if (!s) {

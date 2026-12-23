@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { useMe } from "../AppShell";
 import { api, fetcher, refresh, toast, toastError } from "../client";
-import { useUrlState } from "../hooks";
+import { useUrlState, useUrlUpdate } from "../hooks";
 import { IconLink, IconPlus, IconSpark } from "../icons";
 import { Avatar, Button, Chip, Drawer, Empty, Field, Loading, Modal, cx, inputCls, type Tone } from "../ui";
 import { pronoun } from "./Dashboard";
@@ -39,7 +39,9 @@ export default function ApprovalsView() {
   const [openId, setOpenId] = useUrlState("mo");
   const [createParam, setCreateParam] = useUrlState("tao");
   const creating = createParam !== null;
-  const setCreating = (v: boolean) => setCreateParam(v ? "1" : null);
+  const updateUrl = useUrlUpdate();
+  const setCreating = (v: boolean) =>
+    v ? setCreateParam("1") : updateUrl({ tao: null, hopdong: null, ten: null, khach: null, tien: null });
 
   const groups = useMemo(() => {
     const all = list ?? [];
@@ -136,7 +138,7 @@ export default function ApprovalsView() {
         </ul>
       )}
 
-      <ApprovalForm open={creating} onClose={() => setCreating(false)} />
+      {creating && <ApprovalForm open onClose={() => setCreating(false)} />}
       {open && <ApprovalDetail key={open.id} item={open} onClose={() => setOpenId(null)} />}
     </div>
   );
@@ -227,17 +229,29 @@ function ApprovalFields({ f, setF }: { f: FormState; setF: (f: FormState) => voi
 
 function ApprovalForm({ open, onClose }: { open: boolean; onClose: () => void }) {
   const me = useMe();
-  const [f, setF] = useState<FormState>(toForm());
+  // Mở từ mục Khách hàng & hợp đồng thì điền sẵn theo báo giá
+  const params = useSearchParams();
+  const dealId = params.get("hopdong");
+  const [f, setF] = useState<FormState>(() => {
+    const blank = toForm();
+    if (!dealId) return blank;
+    const amount = Number(params.get("tien"));
+    return {
+      ...blank,
+      title: `Báo giá: ${params.get("ten") ?? ""}`,
+      partner: params.get("khach") ?? "",
+      amount: amount ? new Intl.NumberFormat("vi-VN").format(amount) : "",
+    };
+  });
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      await api(KEY, { method: "POST", body: { ...f, approverId: me.other.id } });
+      await api(KEY, { method: "POST", body: { ...f, approverId: me.other.id, dealId: dealId ?? undefined } });
       toast(`Đã trình ${me.other.title} duyệt`);
-      refresh(KEY);
-      setF(toForm());
+      refresh(KEY, "/api/deals");
       onClose();
     } catch (err) {
       toastError(err);

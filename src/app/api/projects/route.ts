@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
 import { fail, ok, oneOf, readBody, safeLink, text, withUser } from "@/lib/api";
-import { listAll, logActivity, newId, nextProjectCode, nowTs, saveOne } from "@/lib/db";
+import { getOne, listAll, logActivity, newId, nextProjectCode, nowTs, saveOne } from "@/lib/db";
 import { TEMPLATES, spreadDates } from "@/lib/projects";
 import { isISODate, todayISO } from "@/lib/time";
-import { TASK_CATEGORIES, isUserId, type Project, type Stage, type Task } from "@/lib/types";
+import { TASK_CATEGORIES, isUserId, type Deal, type Project, type Stage, type Task } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
   return withUser(req, async () => {
@@ -34,6 +34,9 @@ export async function POST(req: NextRequest) {
     const steps = plan.flatMap((s, i) => s.tasks.map((title) => ({ title, stageId: stages[i].id })));
     const dates = spreadDates(startDate, dueDate, steps.length);
 
+    // Mở dự án từ hợp đồng: mang theo giá trị hợp đồng để theo dõi thu tiền
+    const deal = typeof b.dealId === "string" ? await getOne<Deal>("deals", b.dealId) : null;
+
     const project: Project = {
       id: projectId,
       code: await nextProjectCode(todayISO().slice(0, 4)),
@@ -48,11 +51,14 @@ export async function POST(req: NextRequest) {
       dueDate,
       link: safeLink(b.link),
       stages,
-      payments: [],
+      payments: deal?.value
+        ? [{ id: newId(), label: "Giá trị hợp đồng", amount: deal.value, dueDate: deal.endDate ?? dueDate }]
+        : [],
       createdAt: now,
       updatedAt: now,
     };
     await saveOne("projects", project);
+    if (deal) await saveOne("deals", { ...deal, projectId, updatedAt: now });
     await Promise.all(
       steps.map((s, i) => {
         const task: Task = {

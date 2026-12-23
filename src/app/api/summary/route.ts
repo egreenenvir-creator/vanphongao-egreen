@@ -9,17 +9,19 @@ import type {
   Approval,
   CalEvent,
   Message,
+  OfficeDoc,
   Project,
   SummaryResponse,
   Task,
   UpcomingItem,
 } from "@/lib/types";
+import { DOC_REMIND_DAYS } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
   return withUser(req, async (user) => {
     const today = todayISO();
     const horizon = addDays(today, 14);
-    const [tasks, approvals, events, activity, messages, read, projects] = await Promise.all([
+    const [tasks, approvals, events, activity, messages, read, projects, documents] = await Promise.all([
       listAll<Task>("tasks"),
       listAll<Approval>("approvals"),
       listAll<CalEvent>("events"),
@@ -27,6 +29,7 @@ export async function GET(req: NextRequest) {
       listAll<Message>("messages"),
       getReadState(user.id),
       listAll<Project>("projects"),
+      listAll<OfficeDoc>("documents"),
     ]);
 
     const myOpenTasks = tasks
@@ -110,6 +113,17 @@ export async function GET(req: NextRequest) {
             link: `/du-an?mo=${p.id}`,
           });
         }
+      }
+    }
+    for (const d of documents) {
+      if (d.expiresAt && d.expiresAt <= addDays(today, DOC_REMIND_DAYS)) {
+        upcoming.push({
+          kind: "document",
+          id: d.id,
+          title: d.title,
+          date: d.expiresAt,
+          link: `/tai-lieu?mo=${d.id}`,
+        });
       }
     }
     upcoming.sort((a, b) => (a.date + (a.start ?? "")).localeCompare(b.date + (b.start ?? "")));

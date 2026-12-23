@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 import { fail, ok, oneOf, optText, readBody, safeLink, text, withUser } from "@/lib/api";
-import { listAll, logActivity, newId, nextApprovalCode, nowTs, saveOne } from "@/lib/db";
+import { getOne, listAll, logActivity, newId, nextApprovalCode, nowTs, saveOne } from "@/lib/db";
 import { isISODate, todayISO } from "@/lib/time";
-import { APPROVAL_TYPES, PEOPLE, isUserId, otherOf, type Approval } from "@/lib/types";
+import { APPROVAL_TYPES, PEOPLE, isUserId, otherOf, type Approval, type Deal } from "@/lib/types";
 import { parseAmount } from "@/lib/validate";
 
 export async function GET(req: NextRequest) {
@@ -42,6 +42,9 @@ export async function POST(req: NextRequest) {
       history: [{ at: now, by: user.id, action: "submit" }],
     };
     await saveOne("approvals", item);
+    // Trình từ mục Khách hàng & hợp đồng: ghi lại để theo dõi kết quả duyệt ngay tại báo giá
+    const deal = typeof b.dealId === "string" ? await getOne<Deal>("deals", b.dealId) : null;
+    if (deal) await saveOne("deals", { ...deal, approvalId: item.id, updatedAt: now });
     await logActivity(
       user.id,
       `${user.title} trình ${PEOPLE[approverId].title} duyệt ${APPROVAL_TYPES[item.type].toLowerCase()} "${title}"`,

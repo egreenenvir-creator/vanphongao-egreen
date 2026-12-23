@@ -150,6 +150,105 @@ export interface Project {
   completedAt?: string;
 }
 
+/* ---------------- Khách hàng & hợp đồng ---------------- */
+
+export type ClientStatus = "lead" | "active" | "paused";
+
+export const CLIENT_STATUS: Record<ClientStatus, string> = {
+  lead: "Đang chào",
+  active: "Đang làm",
+  paused: "Tạm ngưng",
+};
+
+export interface Contact {
+  id: string;
+  name: string;
+  role?: string;
+  phone?: string;
+  email?: string;
+}
+
+export interface Client {
+  id: string;
+  code: string;
+  name: string;
+  taxCode?: string;
+  address?: string;
+  industry?: string;
+  status: ClientStatus;
+  contacts: Contact[];
+  note: string;
+  creatorId: UserId;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type DealStage = "draft" | "sent" | "signed" | "lost";
+
+export const DEAL_STAGE: Record<DealStage, string> = {
+  draft: "Đang soạn",
+  sent: "Đã gửi báo giá",
+  signed: "Đã ký hợp đồng",
+  lost: "Không thành",
+};
+export const DEAL_STAGE_ORDER: DealStage[] = ["draft", "sent", "signed", "lost"];
+
+/** Một báo giá, khi khách đồng ý thì chuyển thành hợp đồng */
+export interface Deal {
+  id: string;
+  code: string;
+  clientId: string;
+  title: string;
+  category: string;
+  stage: DealStage;
+  value?: number;
+  quoteDate?: string;
+  signedAt?: string;
+  endDate?: string;
+  link?: string;
+  note: string;
+  /** Dự án thực hiện hợp đồng và hồ sơ trình ký, nếu đã tạo */
+  projectId?: string;
+  approvalId?: string;
+  creatorId: UserId;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/* ---------------- Tài liệu & văn bản ---------------- */
+
+export type DocType = "den" | "di" | "giay_phep" | "ho_so" | "khac";
+
+export const DOC_TYPES: Record<DocType, string> = {
+  den: "Công văn đến",
+  di: "Công văn đi",
+  giay_phep: "Giấy phép",
+  ho_so: "Hồ sơ bàn giao",
+  khac: "Khác",
+};
+
+export interface OfficeDoc {
+  id: string;
+  type: DocType;
+  title: string;
+  /** Số, ký hiệu trên văn bản */
+  number?: string;
+  date?: string;
+  /** Cơ quan gửi, nơi nhận hoặc nơi cấp */
+  party?: string;
+  clientId?: string;
+  projectId?: string;
+  expiresAt?: string;
+  link?: string;
+  note: string;
+  creatorId: UserId;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Nhắc trước khi giấy tờ hết hạn chừng này ngày */
+export const DOC_REMIND_DAYS = 60;
+
 /* ---------------- Trình ký ---------------- */
 
 export type ApprovalType =
@@ -317,6 +416,8 @@ export interface MeResponse {
     defaultPassword: boolean;
     storage: StorageMode;
     ai: string | null;
+    /** Bản demo với dữ liệu mẫu */
+    demo: boolean;
   };
 }
 
@@ -357,7 +458,7 @@ export interface ProjectCard {
 }
 
 export interface UpcomingItem {
-  kind: "task" | "event" | "approval" | "project" | "payment";
+  kind: "task" | "event" | "approval" | "project" | "payment" | "document";
   id: string;
   title: string;
   date: string;

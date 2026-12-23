@@ -1,5 +1,8 @@
 import "server-only";
+import { clientMoney } from "./clients";
 import { listAll } from "./db";
+import { demoReply } from "./demo-ai";
+import { isDemo } from "./demo-mode";
 import { projectStats } from "./projects";
 import { addDays, fmtDate, fmtMoney, longDate, nowHM, todayISO } from "./time";
 import {
@@ -12,8 +15,14 @@ import {
   TASK_STATUS,
   otherOf,
   type AiMessage,
+  DEAL_STAGE,
+  DOC_REMIND_DAYS,
+  DOC_TYPES,
   type Approval,
   type CalEvent,
+  type Client,
+  type Deal,
+  type OfficeDoc,
   type Person,
   type Post,
   type Project,
@@ -30,7 +39,7 @@ export type Provider = "anthropic" | "gateway" | "mock";
 
 /** oidcHint: token OIDC Vercel gửi kèm trong yêu cầu (header x-vercel-oidc-token), nếu có */
 export function aiProvider(oidcHint?: string | null): Provider | null {
-  if (process.env.AI_PROVIDER === "mock") return "mock";
+  if (isDemo() || process.env.AI_PROVIDER === "mock") return "mock";
   if (process.env.ANTHROPIC_API_KEY) return "anthropic";
   if (process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || oidcHint) return "gateway";
   // Chạy trên Vercel nhưng chưa thấy token: vẫn thử AI Gateway, token đến theo từng yêu cầu
@@ -41,7 +50,7 @@ export function aiProvider(oidcHint?: string | null): Provider | null {
 export function aiLabel(): string | null {
   const p = aiProvider();
   if (!p) return null;
-  if (p === "mock") return "Chế độ chạy thử";
+  if (p === "mock") return isDemo() ? "Bản demo, câu trả lời mẫu." : "Chế độ chạy thử";
   return `${p === "anthropic" ? "Anthropic" : "Vercel AI Gateway"} (${model(p)})`;
 }
 
@@ -54,12 +63,15 @@ function model(p: Provider): string {
 
 export async function buildContext(): Promise<string> {
   const today = todayISO();
-  const [tasks, approvals, events, posts, projects] = await Promise.all([
+  const [tasks, approvals, events, posts, projects, clients, deals, documents] = await Promise.all([
     listAll<Task>("tasks"),
     listAll<Approval>("approvals"),
     listAll<CalEvent>("events"),
     listAll<Post>("posts"),
     listAll<Project>("projects"),
+    listAll<Client>("clients"),
+    listAll<Deal>("deals"),
+    listAll<OfficeDoc>("documents"),
   ]);
 
   const lines: string[] = [];
@@ -74,6 +86,28 @@ export async function buildContext(): Promise<string> {
     lines.push(
       `- ${p.code} [${PROJECT_STATUS[p.status]}, ${st.progress}%] ${p.name}${p.client ? ` | khách hàng: ${p.client}` : ""} | quản lý: ${PEOPLE[p.managerId].title} | lĩnh vực: ${p.category}${p.dueDate ? ` | hạn: ${fmtDate(p.dueDate)}` : ""} | giai đoạn: ${st.stages.map((s) => `${s.name} ${s.progress}%`).join("; ")}${st.next ? ` | bước tiếp theo: ${st.next.title}` : ""}${st.overdue ? ` | ${st.overdue} việc quá hạn` : ""}${unpaid.length ? ` | chưa thu: ${unpaid.map((x) => `${x.label}${x.amount ? ` ${fmtMoney(x.amount)}` : ""}${x.dueDate ? ` (hạn ${fmtDate(x.dueDate)})` : ""}`).join("; ")}` : ""}`,
     );
+  }
+
+  if (clients.length) {
+    lines.push(`## Khách hàng (${clients.length})`);
+    for (const c of clients.slice(0, 40)) {
+      const m = clientMoney(c, deals, projects);
+      lines.push(`- ${c.code} ${c.name}${m.signed ? ` | hợp đồng đã ký: ${fmtMoney(m.signed)} | còn phải thu: ${fmtMoney(m.owed)}` : ""}`);
+    }
+  }
+  const openDeals = deals.filter((d) => d.stage === "draft" || d.stage === "sent");
+  if (openDeals.length) {
+    lines.push(`## Báo giá đang mở (${openDeals.length})`);
+    for (const d of openDeals.slice(0, 20)) {
+      lines.push(
+        `- ${d.code} [${DEAL_STAGE[d.stage]}] ${d.title} | khách hàng: ${clients.find((c) => c.id === d.clientId)?.name ?? "không rõ"}${d.value ? ` | giá trị: ${fmtMoney(d.value)}` : ""}${d.stage === "sent" && d.quoteDate ? ` | gửi ngày: ${fmtDate(d.quoteDate)}` : ""}`,
+      );
+    }
+  }
+  const expiring = documents.filter((d) => d.expiresAt && d.expiresAt <= addDays(today, DOC_REMIND_DAYS));
+  if (expiring.length) {
+    lines.push(`## Giấy tờ hết hạn hoặc sắp hết hạn (${expiring.length})`);
+    for (const d of expiring) lines.push(`- ${DOC_TYPES[d.type]}: ${d.title} | hết hạn: ${fmtDate(d.expiresAt)}`);
   }
 
   const open = tasks
@@ -141,7 +175,7 @@ Việc bạn làm:
 Nguyên tắc:
 - Luôn trả lời bằng tiếng Việt, xưng "em", gọi người dùng là "${user.salutation}". Ngắn gọn, đi thẳng vào việc; dùng gạch đầu dòng khi liệt kê.
 - Chỉ dựa vào dữ liệu văn phòng bên dưới khi nói về công việc, hồ sơ, lịch. Không bịa số liệu, tên khách hàng hay ngày tháng; thiếu thông tin thì nói rõ và hỏi lại.
-- Bạn không tự tạo, sửa hay duyệt hồ sơ trong hệ thống; khi cần, hướng dẫn người dùng thao tác ở mục tương ứng (Dự án & hồ sơ, Công việc, Trình ký, Lịch, Trao đổi).
+- Bạn không tự tạo, sửa hay duyệt hồ sơ trong hệ thống; khi cần, hướng dẫn người dùng thao tác ở mục tương ứng (Dự án & hồ sơ, Khách hàng & hợp đồng, Tài liệu & văn bản, Công việc, Trình ký, Lịch, Trao đổi).
 
 # Dữ liệu văn phòng hiện tại
 ${context || "(chưa có dữ liệu)"}`;
@@ -228,6 +262,13 @@ async function* streamGateway(system: string, messages: Msg[], oidc?: string | n
 
 async function* streamMock(user: Person, messages: Msg[], context: string): AsyncGenerator<string> {
   const last = messages[messages.length - 1]?.content ?? "";
+  if (isDemo()) {
+    for (const chunk of demoReply(user, last, context).match(/[\s\S]{1,14}/g) ?? []) {
+      await new Promise((r) => setTimeout(r, 12));
+      yield chunk;
+    }
+    return;
+  }
   const taskCount = (context.match(/^## Công việc chưa xong \((\d+)\)/m) ?? [])[1] ?? "0";
   const apprCount = (context.match(/^## Hồ sơ trình ký đang mở \((\d+)\)/m) ?? [])[1] ?? "0";
   const reply =

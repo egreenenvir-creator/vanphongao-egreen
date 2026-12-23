@@ -8,7 +8,7 @@ import { LogoFull, LogoMark } from "../Logo";
 import { Avatar, Button, cx, inputCls } from "../ui";
 import { PEOPLE, USER_IDS, type UserId } from "@/lib/types";
 
-export default function LoginView() {
+export default function LoginView({ demo }: { demo: boolean }) {
   use(browser("Trang đăng nhập chỉ hiển thị trên trình duyệt."));
   const router = useRouter();
   const [who, setWho] = useState<UserId | null>(null);
@@ -16,9 +16,12 @@ export default function LoginView() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!who) return;
+    if (who) void enter(who);
+  }
+
+  async function enter(who: UserId) {
     setBusy(true);
     setError("");
     try {
@@ -54,7 +57,7 @@ export default function LoginView() {
 
       <section className="flex items-center justify-center px-6 py-12 sm:px-12">
         <form onSubmit={submit} className="w-full max-w-md">
-          <h2 className="text-xl font-semibold">Ai đang đăng nhập?</h2>
+          <h2 className="text-xl font-semibold">{demo ? "Xem thử với vai trò nào?" : "Ai đang đăng nhập?"}</h2>
           <div className="mt-5 space-y-3">
             {USER_IDS.map((id) => {
               const p = PEOPLE[id];
@@ -66,7 +69,9 @@ export default function LoginView() {
                   onClick={() => {
                     setWho(id);
                     setError("");
+                    if (demo) void enter(id);
                   }}
+                  disabled={demo && busy}
                   aria-pressed={on}
                   className={cx(
                     "flex w-full items-center gap-4 rounded-xl border bg-white px-4 py-3.5 text-left transition-colors",
@@ -83,7 +88,12 @@ export default function LoginView() {
             })}
           </div>
 
-          {who && (
+          {demo && (
+            <p role="status" className="mt-4 text-sm text-ink-2">
+              {error || (busy ? "Đang vào bản demo…" : "Bản demo với dữ liệu mẫu. Bấm vào một người để vào xem, không cần mật khẩu.")}
+            </p>
+          )}
+          {who && !demo && (
             <div className="anim-rise mt-6">
               <label className="block">
                 <span className="mb-1 block text-[13px] font-medium text-ink-2">Mật khẩu</span>

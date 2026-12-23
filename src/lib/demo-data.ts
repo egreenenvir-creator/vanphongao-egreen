@@ -1,0 +1,237 @@
+import "server-only";
+import { TEMPLATES } from "./projects";
+import { isDemo } from "./demo-mode";
+import { kv } from "./store";
+import { addDays, todayISO } from "./time";
+import type {
+  Activity,
+  Approval,
+  CalEvent,
+  Client,
+  Deal,
+  Message,
+  OfficeDoc,
+  Payment,
+  Post,
+  Project,
+  Task,
+  UserId,
+} from "./types";
+
+/* Dữ liệu mẫu của bản demo. Mọi tên khách hàng, số tiền, số văn bản đều là ví dụ tự đặt.
+   Ngày tháng tính theo hôm nay để demo lúc nào cũng có việc sắp tới, việc trễ. */
+
+const GD: UserId = "giamdoc";
+const PGD: UserId = "phogiamdoc";
+
+const DATA_KEYS = ["tasks", "approvals", "events", "messages", "posts", "activity", "projects", "clients", "deals", "documents", "read"];
+
+function build(today: string) {
+  const year = today.slice(0, 4);
+  const day = (n: number) => addDays(today, n);
+  const at = (n: number, hm = "09:00") => new Date(`${day(n)}T${hm}:00+07:00`).toISOString();
+  const past = (n: number) => ({ createdAt: at(n), updatedAt: at(n) });
+
+  const clients: Client[] = [
+    ["kh1", "Công ty Bao bì Mẫu A", "active", "Sản xuất bao bì giấy", "Khu công nghiệp Ví Dụ 1", "Trần Văn Mẫu", "Phụ trách môi trường"],
+    ["kh2", "Công ty Thực phẩm Mẫu B", "active", "Chế biến thực phẩm", "Khu công nghiệp Ví Dụ 2", "Lê Thị Ví Dụ", "Quản đốc nhà máy"],
+    ["kh3", "Công ty Dệt nhuộm Mẫu C", "active", "Dệt nhuộm", "Cụm công nghiệp Ví Dụ 3", "Phạm Văn Thử", "Phòng kỹ thuật"],
+    ["kh4", "Khách sạn Mẫu D", "lead", "Dịch vụ lưu trú", "Đường Ví Dụ, phường Mẫu", "Hoàng Thị Mẫu", "Hành chính"],
+    ["kh5", "Công ty Cơ khí Mẫu E", "lead", "Gia công cơ khí", "Khu công nghiệp Ví Dụ 1", "Đỗ Văn Ví Dụ", "Phó giám đốc"],
+  ].map(([id, name, status, industry, address, contact, role], i) => ({
+    id,
+    code: `KH-00${i + 1}`,
+    name,
+    status: status as Client["status"],
+    industry,
+    address,
+    contacts: [{ id: `${id}-1`, name: contact, role, phone: `0900 000 00${i + 1}`, email: `lienhe${i + 1}@example.com` }],
+    note: "",
+    creatorId: PGD,
+    ...past(-90 + i * 12),
+  }));
+
+  const projects: Project[] = [];
+  const tasks: Task[] = [];
+
+  /** Tạo dự án từ mẫu quy trình; done là số việc đã xong, slip là số ngày trễ của việc kế tiếp */
+  function project(o: {
+    id: string;
+    template: string;
+    name: string;
+    client: string;
+    start: number;
+    due: number;
+    done: number;
+    manager: UserId;
+    next: number;
+    payments: [string, number, number, boolean][];
+  }) {
+    const t = TEMPLATES.find((x) => x.id === o.template)!;
+    const stages = t.stages.map((s, i) => ({ id: `${o.id}-s${i}`, name: s.name }));
+    projects.push({
+      id: o.id,
+      code: `DA-${year}-00${projects.length + 1}`,
+      name: o.name,
+      client: clients.find((c) => c.id === o.client)!.name,
+      category: t.category,
+      description: "",
+      status: "active",
+      managerId: o.manager,
+      creatorId: GD,
+      startDate: day(o.start),
+      dueDate: day(o.due),
+      stages,
+      payments: o.payments.map(([label, amount, due, paid], i): Payment => ({
+        id: `${o.id}-p${i}`,
+        label,
+        amount,
+        dueDate: day(due),
+        paidAt: paid ? day(due) : undefined,
+      })),
+      ...past(o.start),
+    });
+    const steps = t.stages.flatMap((s, i) => s.tasks.map((title) => ({ title, stageId: stages[i].id })));
+    steps.forEach((s, i) => {
+      const finished = i < o.done;
+      const left = steps.length - o.done;
+      const due = finished
+        ? Math.round(o.start + ((-2 - o.start) * (i + 1)) / o.done)
+        : Math.round(o.next + ((o.due - o.next) * (i - o.done)) / Math.max(1, left - 1));
+      tasks.push({
+        id: `${o.id}-t${i}`,
+        title: s.title,
+        description: "",
+        category: t.category,
+        priority: i === o.done ? "high" : "normal",
+        status: finished ? "done" : i === o.done ? "doing" : "todo",
+        progress: finished ? 100 : i === o.done ? 60 : 0,
+        assigneeId: i % 4 === 3 ? GD : o.manager,
+        creatorId: GD,
+        dueDate: day(due),
+        completedAt: finished ? at(due, "16:00") : undefined,
+        comments: [],
+        projectId: o.id,
+        stageId: s.stageId,
+        order: i + 1,
+        ...past(o.start),
+      });
+    });
+  }
+
+  project({ id: "da1", template: "gpmt", name: "Giấy phép môi trường nhà máy bao bì", client: "kh1", start: -48, due: 35, done: 5, manager: PGD, next: 0,
+    payments: [["Tạm ứng", 96_000_000, -42, true], ["Nộp hồ sơ", 64_000_000, -5, false], ["Nhận giấy phép", 80_000_000, 38, false]] });
+  project({ id: "da2", template: "htxl", name: "Hệ thống xử lý nước thải 50 m³/ngày", client: "kh2", start: -60, due: 65, done: 7, manager: PGD, next: -3,
+    payments: [["Tạm ứng", 420_000_000, -45, true], ["Giao thiết bị", 560_000_000, 12, false], ["Nghiệm thu", 350_000_000, 66, false]] });
+  project({ id: "da3", template: "quan-trac", name: "Quan trắc môi trường định kỳ", client: "kh3", start: -20, due: 9, done: 4, manager: PGD, next: 2,
+    payments: [["Thanh toán một lần", 48_000_000, 14, false]] });
+
+  const single = (id: string, title: string, a: UserId, due: number | null, extra: Partial<Task> = {}): Task => ({
+    id, title, description: "", category: "Hành chính & kế toán", priority: "normal", status: "todo", progress: 0,
+    assigneeId: a, creatorId: a === GD ? PGD : GD, dueDate: due === null ? undefined : day(due), comments: [], ...past(-6), ...extra,
+  });
+  tasks.push(
+    single("v1", "Rà soát chi phí hoá chất tháng này", GD, 0, { status: "doing", progress: 40 }),
+    single("v2", "Gọi lại khách sạn Mẫu D về báo giá", PGD, 1, { category: "Báo giá & hợp đồng", priority: "high" }),
+    single("v3", "Gia hạn hợp đồng thuê thiết bị đo", GD, -2, { priority: "urgent" }),
+    single("v4", "Cập nhật hồ sơ năng lực công ty", PGD, null),
+    ...[0, -8, -9, -16, -23, -30, -31, -37, -44, -45].map((n, i) =>
+      single(`x${i}`, `Báo cáo công việc tuần ${10 - i}`, i % 2 ? GD : PGD, n, { status: "done", progress: 100, completedAt: at(n, "08:00") }),
+    ),
+  );
+
+  const deal = (d: Partial<Deal> & Pick<Deal, "id" | "clientId" | "title" | "category" | "stage">, n: number): Deal => ({
+    code: `HD-${year}-00${n}`, note: "", creatorId: PGD, ...past(-10 * n), ...d,
+  });
+  const deals: Deal[] = [
+    deal({ id: "hd1", clientId: "kh1", title: "Hồ sơ giấy phép môi trường", category: "Hồ sơ pháp lý môi trường", stage: "signed", value: 240_000_000, quoteDate: day(-62), signedAt: day(-50), endDate: day(38), projectId: "da1" }, 1),
+    deal({ id: "hd2", clientId: "kh2", title: "Thiết kế, thi công hệ thống nước thải 50 m³/ngày", category: "Thiết kế & thi công", stage: "signed", value: 1_330_000_000, quoteDate: day(-80), signedAt: day(-61), endDate: day(66), projectId: "da2" }, 2),
+    deal({ id: "hd3", clientId: "kh3", title: "Quan trắc môi trường định kỳ", category: "Quan trắc môi trường", stage: "signed", value: 48_000_000, quoteDate: day(-30), signedAt: day(-21), endDate: day(14), projectId: "da3" }, 3),
+    deal({ id: "hd4", clientId: "kh4", title: "Đăng ký môi trường cho khách sạn", category: "Hồ sơ pháp lý môi trường", stage: "sent", value: 35_000_000, quoteDate: day(-7) }, 4),
+    deal({ id: "hd5", clientId: "kh5", title: "Hệ thống xử lý khí thải hàn", category: "Thiết kế & thi công", stage: "sent", value: 420_000_000, quoteDate: day(-3), approvalId: "tk3" }, 5),
+    deal({ id: "hd6", clientId: "kh3", title: "Cung cấp hoá chất xử lý nước thải", category: "Vận hành & bàn giao", stage: "draft", value: 86_000_000, approvalId: "tk1" }, 6),
+    deal({ id: "hd7", clientId: "kh1", title: "Vận hành hệ thống nước thải trọn gói năm", category: "Vận hành & bàn giao", stage: "draft", value: 180_000_000 }, 7),
+    deal({ id: "hd8", clientId: "kh2", title: "Cải tạo hệ thống thoát nước mưa", category: "Thiết kế & thi công", stage: "lost", value: 150_000_000, quoteDate: day(-40), note: "Khách chọn làm sau." }, 8),
+  ];
+
+  const approval = (a: Partial<Approval> & Pick<Approval, "id" | "type" | "title" | "submitterId">, n: number, ago: number): Approval => ({
+    code: `TK-${year}-00${n}`, description: "", approverId: a.submitterId === GD ? PGD : GD, status: "pending",
+    history: [{ at: at(ago), by: a.submitterId, action: "submit" }], ...past(ago), ...a,
+  });
+  const approvals: Approval[] = [
+    approval({ id: "tk1", type: "bao_gia", title: "Báo giá hoá chất xử lý nước thải", submitterId: PGD, partner: clients[2].name, amount: 86_000_000, dueDate: day(1), description: "Giá tính cho 3 tháng, đã gồm vận chuyển." }, 1, -1),
+    approval({ id: "tk2", type: "thanh_toan", title: "Thanh toán nhà cung cấp bơm định lượng", submitterId: GD, amount: 38_500_000, dueDate: day(2), description: "Theo hoá đơn mẫu, giao đủ hàng." }, 2, -1),
+    approval({ id: "tk3", type: "bao_gia", title: "Báo giá hệ thống xử lý khí thải hàn", submitterId: PGD, partner: clients[4].name, amount: 420_000_000, status: "approved", decidedAt: at(-3), decisionNote: "Đồng ý, gửi khách trong hôm nay.",
+      history: [{ at: at(-4), by: PGD, action: "submit" }, { at: at(-3), by: GD, action: "approve", note: "Đồng ý, gửi khách trong hôm nay." }] }, 3, -4),
+    approval({ id: "tk4", type: "mua_sam", title: "Mua máy đo pH cầm tay", submitterId: PGD, amount: 12_000_000, status: "revise", decisionNote: "Bổ sung thêm một báo giá để so sánh.",
+      history: [{ at: at(-3), by: PGD, action: "submit" }, { at: at(-2), by: GD, action: "revise", note: "Bổ sung thêm một báo giá để so sánh." }] }, 4, -3),
+  ];
+
+  const event = (e: Partial<CalEvent> & Pick<CalEvent, "id" | "title" | "type">, n: number): CalEvent => ({
+    date: day(n), participants: [GD, PGD], createdBy: GD, ...past(-3), ...e,
+  });
+  const events: CalEvent[] = [
+    event({ id: "l1", title: "Họp giao ban", type: "hop", start: "08:30", end: "09:30" }, 0),
+    event({ id: "l2", title: "Khảo sát nhà máy Mẫu B", type: "hien_truong", start: "14:00", end: "16:00", location: clients[1].address }, 0),
+    event({ id: "l3", title: "Gặp khách sạn Mẫu D", type: "khach_hang", start: "10:00", end: "11:00" }, 2),
+    event({ id: "l4", title: "Nộp báo cáo quan trắc", type: "han_nop" }, 6),
+    event({ id: "l5", title: "Nghiệm thu phần xây dựng", type: "nghiem_thu", start: "09:00", end: "11:30" }, 11),
+  ];
+
+  const doc = (d: Partial<OfficeDoc> & Pick<OfficeDoc, "id" | "type" | "title">, n: number): OfficeDoc => ({
+    date: day(n), note: "", creatorId: PGD, ...past(n), ...d,
+  });
+  const documents: OfficeDoc[] = [
+    doc({ id: "tl1", type: "giay_phep", title: "Giấy phép môi trường nhà máy dệt nhuộm", number: "01/GPMT-VD", party: "Cơ quan cấp phép (ví dụ)", clientId: "kh3", expiresAt: day(24) }, -1070),
+    doc({ id: "tl2", type: "giay_phep", title: "Giấy chứng nhận đủ điều kiện quan trắc", number: "02/CN-VD", party: "Cơ quan cấp phép (ví dụ)", expiresAt: day(-4), note: "Đang làm thủ tục gia hạn." }, -1099),
+    doc({ id: "tl3", type: "giay_phep", title: "Giấy phép môi trường nhà máy thực phẩm", number: "03/GPMT-VD", party: "Cơ quan cấp phép (ví dụ)", clientId: "kh2", projectId: "da2", expiresAt: day(820) }, -270),
+    doc({ id: "tl4", type: "den", title: "Yêu cầu bổ sung hồ sơ giấy phép môi trường", number: "15/VD-MT", party: "Cơ quan thẩm định (ví dụ)", clientId: "kh1", projectId: "da1" }, -6),
+    doc({ id: "tl5", type: "di", title: "Văn bản giải trình, bổ sung hồ sơ", number: "08/CV-EG", party: "Cơ quan thẩm định (ví dụ)", clientId: "kh1", projectId: "da1" }, -2),
+    doc({ id: "tl6", type: "ho_so", title: "Bản vẽ thiết kế hệ thống nước thải", party: clients[1].name, clientId: "kh2", projectId: "da2" }, -25),
+    doc({ id: "tl7", type: "di", title: "Thư mời họp nghiệm thu", number: "09/CV-EG", party: clients[1].name, clientId: "kh2", projectId: "da2" }, -1),
+  ];
+
+  const posts: Post[] = [
+    { id: "b1", authorId: GD, title: "Kế hoạch tuần này", content: "- Hoàn tất hồ sơ bổ sung cho nhà máy bao bì\n- Chốt báo giá hoá chất\n- Khảo sát lắp đặt tại nhà máy Mẫu B", pinned: true, ...past(-2) },
+  ];
+  const messages: Message[] = [
+    { id: "m1", fromId: PGD, toId: GD, text: "Hồ sơ bổ sung của nhà máy bao bì đã gửi hôm qua.", createdAt: at(-1, "16:10") },
+    { id: "m2", fromId: GD, toId: PGD, text: "Tốt rồi, chiều nay mình đi khảo sát nhà máy Mẫu B nhé.", createdAt: at(-1, "16:25") },
+  ];
+  const log = (id: string, actorId: UserId, text: string, link: string, n: number, hm: string): Activity => ({ id, actorId, text, link, createdAt: at(n, hm) });
+  const activity: Activity[] = [
+    log("a1", PGD, 'Phó Giám đốc trình Giám đốc duyệt báo giá "Báo giá hoá chất xử lý nước thải"', "/trinh-ky?mo=tk1", -1, "15:40"),
+    log("a2", GD, 'Giám đốc trình Phó Giám đốc duyệt đề nghị thanh toán "Thanh toán nhà cung cấp bơm định lượng"', "/trinh-ky?mo=tk2", -1, "14:20"),
+    log("a3", PGD, 'Phó Giám đốc lưu công văn đi "Thư mời họp nghiệm thu"', "/tai-lieu?mo=tl7", -1, "10:05"),
+    log("a4", GD, 'Giám đốc duyệt "Báo giá hệ thống xử lý khí thải hàn"', "/trinh-ky?mo=tk3", -3, "11:15"),
+  ];
+
+  return {
+    data: { clients, deals, documents, projects, tasks, approvals, events, posts, messages, activity },
+    counters: {
+      client: clients.length,
+      [`deal:${year}`]: deals.length,
+      [`project:${year}`]: projects.length,
+      [`approval:${year}`]: approvals.length,
+    },
+  };
+}
+
+export async function resetDemoData(): Promise<void> {
+  if (!isDemo()) throw new Error("Chỉ đặt lại dữ liệu trên bản demo.");
+  const store = kv();
+  const today = todayISO();
+  const { data, counters } = build(today);
+  await Promise.all([...DATA_KEYS, "ai:giamdoc", "ai:phogiamdoc"].map((k) => store.del(`vpa:${k}`)));
+  await Promise.all([
+    ...Object.entries(data).flatMap(([col, list]) => list.map((x) => store.hset(`vpa:${col}`, x.id, JSON.stringify(x)))),
+    ...Object.entries(counters).map(([k, n]) => store.set(`vpa:counter:${k}`, String(n))),
+    store.set("vpa:seeded", new Date().toISOString()),
+    store.set("vpa:demo-day", today),
+  ]);
+}
+
+/** Tạo dữ liệu mẫu ở lần mở đầu tiên trong ngày, để ngày tháng luôn hợp lý */
+export async function ensureDemoData(): Promise<void> {
+  if ((await kv().get("vpa:demo-day")) !== todayISO()) await resetDemoData();
+}

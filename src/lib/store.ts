@@ -1,6 +1,7 @@
 import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
+import { isDemo } from "./demo-mode";
 import type { StorageMode } from "./types";
 
 /**
@@ -18,6 +19,7 @@ export interface KV {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
   incr(key: string): Promise<number>;
+  del(key: string): Promise<void>;
 }
 
 class RedisKV implements KV {
@@ -70,6 +72,9 @@ class RedisKV implements KV {
   }
   async incr(key: string) {
     return Number(await this.cmd("INCR", key));
+  }
+  async del(key: string) {
+    await this.cmd("DEL", key);
   }
 }
 
@@ -147,6 +152,47 @@ class FileKV implements KV {
     await this.persist();
     return n;
   }
+  async del(key: string) {
+    const d = await this.load();
+    delete d.h[key];
+    delete d.s[key];
+    await this.persist();
+  }
+}
+
+/** Kho của bản demo: mọi khoá đều mang tiền tố riêng nên không chạm tới dữ liệu thật */
+class DemoKV implements KV {
+  mode: StorageMode;
+  constructor(private inner: KV) {
+    this.mode = inner.mode;
+  }
+  private k(key: string) {
+    return `demo:${key}`;
+  }
+  hgetall(key: string) {
+    return this.inner.hgetall(this.k(key));
+  }
+  hget(key: string, field: string) {
+    return this.inner.hget(this.k(key), field);
+  }
+  hset(key: string, field: string, value: string) {
+    return this.inner.hset(this.k(key), field, value);
+  }
+  hdel(key: string, field: string) {
+    return this.inner.hdel(this.k(key), field);
+  }
+  get(key: string) {
+    return this.inner.get(this.k(key));
+  }
+  set(key: string, value: string) {
+    return this.inner.set(this.k(key), value);
+  }
+  incr(key: string) {
+    return this.inner.incr(this.k(key));
+  }
+  del(key: string) {
+    return this.inner.del(this.k(key));
+  }
 }
 
 // Giữ một thể hiện duy nhất cho cả tiến trình (các route được đóng gói riêng vẫn dùng chung).
@@ -164,5 +210,6 @@ export function kv(): KV {
     const file = process.env.DATA_FILE || path.join(process.cwd(), ".data", "vanphongao.json");
     g.__vpaKV = new FileKV(file, "file");
   }
+  if (isDemo()) g.__vpaKV = new DemoKV(g.__vpaKV);
   return g.__vpaKV;
 }
