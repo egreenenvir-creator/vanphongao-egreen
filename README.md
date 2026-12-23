@@ -100,3 +100,9 @@ src/
 Công nghệ: Next.js 16, React 19, Tailwind CSS 4, SWR. Không cần cơ sở dữ liệu riêng.
 
 Muốn thêm người dùng: thêm vào `PEOPLE` trong `src/lib/types.ts` (hiện thiết kế cho 2 người, nhiều chỗ dùng "người kia").
+
+## Bản demo
+
+Nhánh `demo` chạy ở chế độ demo: vào xem không cần mật khẩu, dữ liệu là ví dụ và tự làm mới mỗi ngày, trợ lý trả lời mẫu, có phần mô phỏng bot Telegram. Dữ liệu demo nằm ở các khoá có tiền tố `demo:` nên không lẫn với dữ liệu thật. Bản chính (production) không bao giờ bật chế độ này.
+
+Chạy trên máy: `DEMO=1 npm run dev`.
