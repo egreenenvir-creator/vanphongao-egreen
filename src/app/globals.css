@@ -317,6 +317,7 @@ body {
   }
   .print-root {
     display: block;
+    padding: 0 0.5mm;
     font-size: 10.5pt;
     line-height: 1.45;
     color: #000;
