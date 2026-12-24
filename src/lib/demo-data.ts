@@ -1,11 +1,14 @@
 import "server-only";
+import { calcDefaults } from "./calc";
 import { TEMPLATES } from "./projects";
 import { isDemo } from "./demo-mode";
+import { quoteSheet } from "./sheet";
 import { kv } from "./store";
 import { addDays, todayISO } from "./time";
 import type {
   Activity,
   Approval,
+  Calc,
   CalEvent,
   Client,
   Deal,
@@ -24,7 +27,7 @@ import type {
 const GD: UserId = "giamdoc";
 const PGD: UserId = "phogiamdoc";
 
-const DATA_KEYS = ["tasks", "approvals", "events", "messages", "posts", "activity", "projects", "clients", "deals", "documents", "read"];
+const DATA_KEYS = ["tasks", "approvals", "events", "messages", "posts", "activity", "projects", "clients", "deals", "documents", "calcs", "read"];
 
 function build(today: string) {
   const year = today.slice(0, 4);
@@ -191,6 +194,16 @@ function build(today: string) {
     doc({ id: "tl7", type: "di", title: "Thư mời họp nghiệm thu", number: "09/CV-EG", party: clients[1].name, clientId: "kh2", projectId: "da2" }, -1),
   ];
 
+  const calcs: Calc[] = [
+    { id: "bt1", kind: "be", name: "Bể xử lý nước thải 50 m³/ngày", projectId: "da2", data: { ...calcDefaults("be"), Q: "50", BOD: "600", COD: "1100", TSS: "350", TKN: "60" }, creatorId: PGD, ...past(-30) },
+    { id: "bt2", kind: "hoa_chat", name: "Hoá chất vận hành trạm 50 m³/ngày", projectId: "da2", data: { ...calcDefaults("hoa_chat"), Q: "50", c0_gia: "10.000", c1_gia: "80.000", c2_gia: "15.000", c3_gia: "40.000" }, creatorId: PGD, ...past(-12) },
+    {
+      id: "bt3", kind: "bang_tinh", name: "Khối lượng lắp đặt (ví dụ)", projectId: "da2",
+      data: quoteSheet([["Đào đất hố bể", "m³", "120", "90.000"], ["Bê tông thành bể", "m³", "38,5", "2.400.000"], ["Lắp đặt đường ống", "m", "85", "180.000"], ["Lắp đặt thiết bị", "bộ", "6", "3.500.000"]], 6),
+      creatorId: GD, ...past(-5),
+    },
+  ];
+
   const posts: Post[] = [
     { id: "b1", authorId: GD, title: "Kế hoạch tuần này", content: "- Hoàn tất hồ sơ bổ sung cho nhà máy bao bì\n- Chốt báo giá hoá chất\n- Khảo sát lắp đặt tại nhà máy Mẫu B", pinned: true, ...past(-2) },
   ];
@@ -207,7 +220,7 @@ function build(today: string) {
   ];
 
   return {
-    data: { clients, deals, documents, projects, tasks, approvals, events, posts, messages, activity },
+    data: { clients, deals, documents, calcs, projects, tasks, approvals, events, posts, messages, activity },
     counters: {
       client: clients.length,
       [`deal:${year}`]: deals.length,
@@ -216,6 +229,9 @@ function build(today: string) {
     },
   };
 }
+
+/** Tăng số phiên bản khi đổi dữ liệu mẫu, để bản demo đang chạy nạp lại ngay */
+const stamp = (today: string) => `${today}.2`;
 
 export async function resetDemoData(): Promise<void> {
   if (!isDemo()) throw new Error("Chỉ đặt lại dữ liệu trên bản demo.");
@@ -227,11 +243,11 @@ export async function resetDemoData(): Promise<void> {
     ...Object.entries(data).flatMap(([col, list]) => list.map((x) => store.hset(`vpa:${col}`, x.id, JSON.stringify(x)))),
     ...Object.entries(counters).map(([k, n]) => store.set(`vpa:counter:${k}`, String(n))),
     store.set("vpa:seeded", new Date().toISOString()),
-    store.set("vpa:demo-day", today),
+    store.set("vpa:demo-day", stamp(today)),
   ]);
 }
 
 /** Tạo dữ liệu mẫu ở lần mở đầu tiên trong ngày, để ngày tháng luôn hợp lý */
 export async function ensureDemoData(): Promise<void> {
-  if ((await kv().get("vpa:demo-day")) !== todayISO()) await resetDemoData();
+  if ((await kv().get("vpa:demo-day")) !== stamp(todayISO())) await resetDemoData();
 }

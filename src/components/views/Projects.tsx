@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import useSWR from "swr";
 import { useMe } from "../AppShell";
 import { api, fetcher, refresh, toast, toastError } from "../client";
@@ -14,6 +15,7 @@ import {
   PEOPLE,
   PROJECT_STATUS,
   TASK_CATEGORIES,
+  type Calc,
   type Client,
   type Payment,
   type Project,
@@ -22,6 +24,7 @@ import {
   type Task,
   type UserId,
 } from "@/lib/types";
+import { CALC_KINDS } from "@/lib/calc";
 import { dueInfo, fmtDate, fmtDateShort, fmtMoney, todayISO } from "@/lib/time";
 
 const KEY = "/api/projects";
@@ -536,6 +539,7 @@ function ProjectDetail({ project, tasks, onBack }: { project: Project; tasks: Ta
               )}
             </dl>
           </section>
+          <ProjectCalcs projectId={project.id} />
         </aside>
       </div>
 
@@ -549,6 +553,28 @@ function ProjectDetail({ project, tasks, onBack }: { project: Project; tasks: Ta
       )}
       {openTask && <TaskDetail key={openTask.id} task={openTask} onClose={() => setTaskId(null)} />}
     </div>
+  );
+}
+
+/** Các bản tính thiết kế đã lưu vào dự án */
+function ProjectCalcs({ projectId }: { projectId: string }) {
+  const { data } = useSWR<Calc[]>("/api/calcs", fetcher);
+  const list = (data ?? []).filter((c) => c.projectId === projectId);
+  if (!list.length) return null;
+  return (
+    <section>
+      <h3 className="mb-2 text-[15px] font-semibold">Bản tính</h3>
+      <ul className="divide-y divide-line-2 overflow-hidden rounded-xl border border-line bg-white">
+        {list.map((c) => (
+          <li key={c.id}>
+            <Link href={`/cong-cu?mo=${c.id}`} className="block px-4 py-3 hover:bg-water-2">
+              <span className="block text-sm font-medium">{c.name}</span>
+              <span className="text-xs text-muted">{CALC_KINDS[c.kind].name}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -865,7 +891,7 @@ function EditProject({
   async function remove() {
     if (
       !confirm(
-        `Xoá dự án "${project.name}"? Không khôi phục được. Việc chưa bắt đầu sẽ bị xoá theo, việc đã làm vẫn còn trong mục Công việc.`,
+        `Xoá dự án "${project.name}"? Không khôi phục được. Việc chưa bắt đầu sẽ bị xoá theo, việc đã làm vẫn còn trong mục Giao việc.`,
       )
     )
       return;

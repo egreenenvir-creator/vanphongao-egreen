@@ -180,6 +180,12 @@ export const IconCheck = (p: P) => (
     <path d="m5.5 12.5 4 4 9-9.5" />
   </Base>
 );
+export const IconCalc = (p: P) => (
+  <Base {...p}>
+    <rect x="5" y="3" width="14" height="18" rx="2" />
+    <path d="M8.500 7h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01" />
+  </Base>
+);
 export const IconFile = (p: P) => (
   <Base {...p}>
     <path d="M6 3.500h8l4.500 4.500v12.500H6z" />

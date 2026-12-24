@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMe, useSummary } from "../AppShell";
 import OverviewCharts from "./Overview";
+import WeatherStrip from "./Weather";
 import { ProgressBar } from "./Projects";
 import { Avatar, Chip, Empty, Loading, cx } from "../ui";
 import { IconCalendar, IconPlus, IconSpark, IconStamp } from "../icons";
@@ -72,7 +73,7 @@ export default function Dashboard() {
     <>
       <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 bg-water px-4 py-5 sm:px-8 sm:py-7">
         <div className="min-w-0">
-          <p className="text-[15px] text-ink-2">{longDate(s.today)}</p>
+          <p className="text-[15px] text-ink-2">{longDate(s.today)}, {hm}</p>
           <h1 className="mt-1 text-[26px] leading-tight font-bold tracking-tight text-balance text-deep-2 sm:text-[32px]">
             {greeting(hm)}, {me.user.salutation}
           </h1>
@@ -100,6 +101,7 @@ export default function Dashboard() {
             xử lý hôm nay
           </span>
         </p>
+        <WeatherStrip />
       </section>
 
       <div className="mx-auto max-w-[1400px] space-y-5 px-4 pt-5 sm:px-8 sm:pt-6">

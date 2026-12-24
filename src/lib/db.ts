@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { kv } from "./store";
 import type { Activity, ReadState, UserId } from "./types";
 
-export type Collection = "tasks" | "approvals" | "events" | "messages" | "posts" | "activity" | "projects" | "clients" | "deals" | "documents";
+export type Collection = "tasks" | "approvals" | "events" | "messages" | "posts" | "activity" | "projects" | "clients" | "deals" | "documents" | "calcs";
 
 const key = (s: string) => `vpa:${s}`;
 
@@ -121,7 +121,7 @@ export async function ensureSeed(): Promise<void> {
     title: "Chào mừng đến Văn phòng số Egreen",
     content:
       "Đây là nơi Ban giám đốc giao việc, trình ký, xếp lịch và trao đổi với nhau.\n\n" +
-      "- Giao việc: mục Công việc\n- Trình báo giá, hợp đồng, đề nghị thanh toán: mục Trình ký\n" +
+      "- Giao việc: mục Giao việc\n- Trình báo giá, hợp đồng, đề nghị thanh toán: mục Trình ký\n" +
       "- Lịch họp, khảo sát, hạn nộp hồ sơ: mục Lịch\n- Soạn thảo, tóm tắt, nhắc việc: Trợ lý AI",
     pinned: true,
     createdAt: nowTs(),

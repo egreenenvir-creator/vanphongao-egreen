@@ -2,11 +2,13 @@ import "server-only";
 import { oneOf, optText, safeLink, text } from "./api";
 import { getOne, newId } from "./db";
 import { isISODate } from "./time";
+import { CALC_KINDS } from "./calc";
 import {
   CLIENT_STATUS,
   DEAL_STAGE,
   DOC_TYPES,
   TASK_CATEGORIES,
+  type Calc,
   type Client,
   type Contact,
   type Deal,
@@ -95,6 +97,22 @@ export async function applyDocument(d: OfficeDoc, b: Body): Promise<string | nul
   if ("link" in b) {
     if (text(b.link) && !safeLink(b.link)) return LINK_ERROR;
     d.link = safeLink(b.link);
+  }
+  return null;
+}
+
+/** Chỉ nhận các ô dạng chữ, giới hạn số ô và độ dài để dữ liệu không phình to */
+export async function applyCalc(c: Calc, b: Body): Promise<string | null> {
+  if ("name" in b) c.name = text(b.name, 200);
+  if (!c.name) return "Đặt tên cho bản tính.";
+  if (oneOf(b.kind, CALC_KINDS)) c.kind = b.kind;
+  if ("projectId" in b) c.projectId = (await getOne<Project>("projects", text(b.projectId, 100)))?.id;
+  if (b.data && typeof b.data === "object" && !Array.isArray(b.data)) {
+    const out: Calc["data"] = {};
+    const entries = Object.entries(b.data as Body).filter(([k, v]) => /^[A-Za-z0-9_]{1,24}$/.test(k) && typeof v === "string" && v);
+    if (entries.length > 600) return "Bản tính có quá nhiều ô.";
+    for (const [k, v] of entries) out[k] = (v as string).slice(0, 300);
+    c.data = out;
   }
   return null;
 }

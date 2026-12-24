@@ -8,6 +8,7 @@ import useSWR from "swr";
 import { api, fetcher } from "./client";
 import {
   IconBell,
+  IconCalc,
   IconCalendar,
   IconChat,
   IconFile,
@@ -25,7 +26,8 @@ import {
 } from "./icons";
 import { LogoMark, LogoShort } from "./Logo";
 import { Avatar, Toaster, cx } from "./ui";
-import type { Approval, Client, MeResponse, OfficeDoc, Project, SummaryResponse, Task } from "@/lib/types";
+import type { Approval, Calc, Client, MeResponse, OfficeDoc, Project, SummaryResponse, Task } from "@/lib/types";
+import { CALC_KINDS } from "@/lib/calc";
 import { PEOPLE } from "@/lib/types";
 import { relativeTime } from "@/lib/time";
 
@@ -56,17 +58,18 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Hằng ngày",
     items: [
       { href: "/", label: "Tổng quan", icon: IconHome },
-      { href: "/cong-viec", label: "Công việc", icon: IconTasks },
       { href: "/lich", label: "Lịch & nhắc hạn", icon: IconCalendar },
       { href: "/trao-doi", label: "Trao đổi", icon: IconChat },
     ],
   },
   {
-    label: "Hồ sơ",
+    label: "Công việc",
     items: [
+      { href: "/cong-viec", label: "Giao việc", icon: IconTasks },
       { href: "/du-an", label: "Dự án & hồ sơ", icon: IconFolder },
       { href: "/trinh-ky", label: "Trình ký", icon: IconStamp },
       { href: "/tai-lieu", label: "Tài liệu & văn bản", icon: IconFile },
+      { href: "/cong-cu", label: "Công cụ tính toán", icon: IconCalc },
     ],
   },
   { label: "Kinh doanh", items: [{ href: "/khach-hang", label: "Khách hàng & hợp đồng", icon: IconUsers }] },
@@ -81,7 +84,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
 
 const TABS = [
   { href: "/", label: "Tổng quan", icon: IconHome },
-  { href: "/cong-viec", label: "Công việc", icon: IconTasks },
+  { href: "/cong-viec", label: "Giao việc", icon: IconTasks },
   { href: "/du-an", label: "Dự án", icon: IconFolder },
   { href: "/trinh-ky", label: "Trình ký", icon: IconStamp },
 ] as const;
@@ -89,11 +92,12 @@ const TABS = [
 const TITLES: Record<string, string> = {
   "/": "Tổng quan",
   "/du-an": "Dự án & hồ sơ",
-  "/cong-viec": "Công việc",
+  "/cong-viec": "Giao việc",
   "/trinh-ky": "Trình ký",
   "/lich": "Lịch & nhắc hạn",
   "/khach-hang": "Khách hàng & hợp đồng",
   "/tai-lieu": "Tài liệu & văn bản",
+  "/cong-cu": "Công cụ tính toán",
   "/trao-doi": "Trao đổi",
   "/tro-ly-ai": "Trợ lý AI",
   "/cai-dat": "Cài đặt",
@@ -451,10 +455,11 @@ function Search({ onNavigate }: { onNavigate?: () => void }) {
   const { data: approvals } = useSWR<Approval[]>(on ? "/api/approvals" : null, fetcher);
   const { data: clients } = useSWR<Client[]>(on ? "/api/clients" : null, fetcher);
   const { data: documents } = useSWR<OfficeDoc[]>(on ? "/api/documents" : null, fetcher);
+  const { data: calcs } = useSWR<Calc[]>(on ? "/api/calcs" : null, fetcher);
   const [close] = useState(() => () => setOpen(false));
   useOutsideClose(ref, on, close);
 
-  const loading = !projects || !tasks || !approvals || !clients || !documents;
+  const loading = !projects || !tasks || !approvals || !clients || !documents || !calcs;
   const hits = !on
     ? []
     : [
@@ -462,6 +467,7 @@ function Search({ onNavigate }: { onNavigate?: () => void }) {
         ...(projects ?? []).map((p) => ({ id: p.id, kind: "Dự án", title: p.name, sub: p.client || p.code, text: `${p.code} ${p.name} ${p.client}`, href: `/du-an?mo=${p.id}` })),
         ...(approvals ?? []).map((a) => ({ id: a.id, kind: "Trình ký", title: a.title, sub: a.partner || a.code, text: `${a.code} ${a.title} ${a.partner ?? ""}`, href: `/trinh-ky?mo=${a.id}` })),
         ...(documents ?? []).map((d) => ({ id: d.id, kind: "Tài liệu", title: d.title, sub: d.number || d.party || "", text: `${d.number ?? ""} ${d.title} ${d.party ?? ""}`, href: `/tai-lieu?mo=${d.id}` })),
+        ...(calcs ?? []).map((c) => ({ id: c.id, kind: "Bản tính", title: c.name, sub: CALC_KINDS[c.kind].name, text: c.name, href: `/cong-cu?mo=${c.id}` })),
         ...(tasks ?? []).map((t) => ({ id: t.id, kind: "Công việc", title: t.title, sub: PEOPLE[t.assigneeId].title, text: t.title, href: `/cong-viec?mo=${t.id}` })),
       ]
         .filter((h) => plain(h.text).includes(term))

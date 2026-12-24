@@ -13,7 +13,7 @@ Trên trang đăng nhập chỉ cần bấm vào tên mình rồi nhập mật k
 
 - **Tổng quan**: lời chào và tóm tắt trong ngày, dải "nhịp ngày" hiển thị lịch theo giờ, danh sách việc cần xử lý (hồ sơ chờ duyệt, hồ sơ bị yêu cầu bổ sung, việc quá hạn), lịch và hạn chót 14 ngày tới, hoạt động gần đây.
 - **Dự án & hồ sơ**: mỗi công trình/hồ sơ là một dự án có mã `DA-năm-số`, chia giai đoạn, % tiến độ tự tính từ công việc, bước tiếp theo, các đợt thanh toán và link thư mục Drive. Tạo nhanh từ mẫu quy trình (sửa mẫu trong `src/lib/projects.ts`).
-- **Công việc**: giao việc cho nhau hoặc tự tạo việc; hạn chót, mức ưu tiên, lĩnh vực (hồ sơ pháp lý môi trường, quan trắc, báo giá & hợp đồng, thiết kế & thi công…); bảng kéo thả 4 cột (Cần làm, Đang làm, Chờ nghiệm thu, Hoàn thành) hoặc dạng danh sách; tiến độ %, trao đổi trong từng việc.
+- **Giao việc**: giao việc cho nhau hoặc tự tạo việc; hạn chót, mức ưu tiên, lĩnh vực (hồ sơ pháp lý môi trường, quan trắc, báo giá & hợp đồng, thiết kế & thi công…); bảng kéo thả 4 cột (Cần làm, Đang làm, Chờ nghiệm thu, Hoàn thành) hoặc dạng danh sách; tiến độ %, trao đổi trong từng việc.
 - **Trình ký**: trình báo giá, hợp đồng, đề nghị thanh toán, đề xuất mua sắm, công văn kèm số tiền và đường dẫn tài liệu (Google Drive/OneDrive). Người duyệt chọn Duyệt, Yêu cầu bổ sung hoặc Từ chối; người trình sửa và trình lại. Mỗi hồ sơ có mã `TK-năm-số` và lịch sử xử lý.
 - **Lịch & nhắc hạn**: lịch tháng gồm họp, gặp khách hàng, khảo sát hiện trường, hạn nộp hồ sơ, nghiệm thu; tự hiện hạn công việc và hạn duyệt hồ sơ; danh sách nhắc hạn 14 ngày.
 - **Trao đổi**: nhắn tin giữa hai người (tự cập nhật vài giây một lần) và bảng tin có ghim.

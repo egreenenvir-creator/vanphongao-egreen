@@ -1,3 +1,5 @@
+import type { CalcData, CalcKind } from "./calc";
+
 // Kiểu dữ liệu dùng chung cho cả máy chủ và giao diện
 
 export type UserId = "giamdoc" | "phogiamdoc";
@@ -466,4 +468,18 @@ export interface UpcomingItem {
   type?: EventType;
   ownerId?: UserId;
   link: string;
+}
+
+/* ---------------- Công cụ tính toán ---------------- */
+
+/** Một bản tính đã lưu; data giữ đúng chữ người dùng gõ, kết quả luôn tính lại khi mở */
+export interface Calc {
+  id: string;
+  kind: CalcKind;
+  name: string;
+  projectId?: string;
+  data: CalcData;
+  creatorId: UserId;
+  createdAt: string;
+  updatedAt: string;
 }
