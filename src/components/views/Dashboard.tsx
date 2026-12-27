@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useMe, useSummary } from "../AppShell";
 import OverviewCharts from "./Overview";
 import WeatherStrip from "./Weather";
-import { ProgressBar } from "./Projects";
+import { ProgressBar, ScheduleChip } from "./Projects";
 import { Avatar, Chip, Empty, Loading, cx } from "../ui";
 import { IconCalendar, IconPlus, IconSpark, IconStamp } from "../icons";
 import {
@@ -14,6 +14,7 @@ import {
   EVENT_TYPES,
   PEOPLE,
   type CalEvent,
+  type ProjectCard,
   type Task,
 } from "@/lib/types";
 import {
@@ -105,6 +106,7 @@ export default function Dashboard() {
       </section>
 
       <div className="mx-auto max-w-[1400px] space-y-5 px-4 pt-5 sm:px-8 sm:pt-6">
+        {s.focus && <FocusProject p={s.focus} today={s.today} />}
         <OverviewCharts data={s.overview} />
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
           <div className="min-w-0 space-y-5 xl:col-span-3">
@@ -120,9 +122,10 @@ export default function Dashboard() {
                       <Link href={`/du-an?mo=${p.id}`} className="block rounded-lg px-2 py-2.5 hover:bg-water-2">
                         <span className="flex items-center gap-2">
                           <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{p.name}</span>
-                          {p.overdue > 0 && <Chip tone="rust">{p.overdue} việc trễ</Chip>}
+                          <ScheduleChip value={p.schedule} />
                         </span>
                         <span className="mt-0.5 block truncate text-[13px] text-muted">
+                          {p.overdue > 0 && <span className="text-rust">{p.overdue} việc trễ. </span>}
                           {p.nextTask ? `Tiếp theo: ${p.nextTask}` : p.client || p.code}
                         </span>
                         <ProgressBar value={p.progress} expected={p.expected} className="mt-2" />
@@ -225,6 +228,38 @@ export default function Dashboard() {
         </div>
       </div>
     </>
+  );
+}
+
+/** Dự án đang có nhiều dấu hiệu rủi ro nhất, kèm lý do */
+function FocusProject({ p, today }: { p: ProjectCard; today: string }) {
+  return (
+    <section
+      aria-label="Dự án cần chú ý nhất"
+      className="grid grid-cols-1 gap-x-10 gap-y-4 rounded-2xl border border-[#ecc9bf] bg-[#fdf5f2] p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)_auto] lg:items-center"
+    >
+      <div className="min-w-0">
+        <h2 className="text-[13px] font-semibold text-rust">Dự án cần chú ý nhất</h2>
+        <p className="mt-0.5 text-lg leading-snug font-bold text-ink sm:text-[19px]">{p.name}</p>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {p.reasons.map((r) => (
+            <li key={r}>
+              <Chip tone="rust">{r}</Chip>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <ProgressBar value={p.progress} expected={p.expected} />
+        <p className="mt-1.5 text-[13px] text-ink-2">
+          Đã làm {p.progress}%{p.expected !== undefined && `, thời gian đã qua ${p.expected}%`}
+          {p.dueDate && `. ${dueInfo(p.dueDate, today).text}`}
+        </p>
+      </div>
+      <Link href={`/du-an?mo=${p.id}`} className="btn btn-secondary h-11 justify-self-start px-4 text-sm">
+        Mở dự án
+      </Link>
+    </section>
   );
 }
 

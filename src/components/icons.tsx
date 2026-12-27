@@ -129,6 +129,11 @@ export const IconMapPin = (p: P) => (
     <circle cx="12" cy="9.5" r="2.5" />
   </Base>
 );
+export const IconReport = (p: P) => (
+  <Base {...p}>
+    <path d="M4 4v16h16M8.500 16v-4M12.500 16V8M16.500 16v-6" />
+  </Base>
+);
 export const IconList = (p: P) => (
   <Base {...p}>
     <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />

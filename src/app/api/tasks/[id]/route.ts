@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
-import { resolvePlacement } from "@/lib/project-server";
+import { parseChecklist, resolvePlacement } from "@/lib/project-server";
 import { fail, ok, oneOf, readBody, text, withUser } from "@/lib/api";
 import { getOne, logActivity, nowTs, removeOne, saveOne } from "@/lib/db";
+import { checklistProgress } from "@/lib/projects";
 import { isISODate } from "@/lib/time";
 import {
   PEOPLE,
@@ -30,6 +31,15 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/tasks/[id]
     if (oneOf(b.priority, PRIORITY)) task.priority = b.priority;
     if (isUserId(b.assigneeId)) task.assigneeId = b.assigneeId;
     if ("dueDate" in b) task.dueDate = isISODate(b.dueDate) ? b.dueDate : undefined;
+    if ("startDate" in b) task.startDate = isISODate(b.startDate) ? b.startDate : undefined;
+    if (task.startDate && task.dueDate && task.dueDate < task.startDate) {
+      return fail("Hạn hoàn thành phải sau ngày bắt đầu.");
+    }
+    if ("checklist" in b) {
+      task.checklist = parseChecklist(b.checklist, task.checklist);
+      // Xong việc nhỏ đầu tiên thì việc tự chuyển sang Đang làm
+      if (task.status === "todo" && task.checklist.some((x) => x.done)) task.status = "doing";
+    }
     if (typeof b.progress === "number" && Number.isFinite(b.progress)) {
       task.progress = Math.max(0, Math.min(100, Math.round(b.progress)));
     }
@@ -43,6 +53,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/tasks/[id]
         if (task.progress === 100) task.progress = 90;
       }
     }
+    if (task.checklist?.length && task.status !== "done") task.progress = checklistProgress(task.checklist);
     if ("projectId" in b || "stageId" in b) {
       const place = await resolvePlacement("projectId" in b ? b.projectId : task.projectId, b.stageId);
       if ("error" in place) return fail(place.error);

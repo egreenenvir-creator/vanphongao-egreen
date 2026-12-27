@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { ok, withUser } from "@/lib/api";
 import { getReadState, listAll } from "@/lib/db";
 import { buildOverview } from "@/lib/overview";
-import { projectStats } from "@/lib/projects";
+import { attention, projectStats } from "@/lib/projects";
 import { addDays, todayISO } from "@/lib/time";
 import type {
   Activity,
@@ -11,6 +11,7 @@ import type {
   Message,
   OfficeDoc,
   Project,
+  ProjectCard,
   SummaryResponse,
   Task,
   UpcomingItem,
@@ -137,6 +138,27 @@ export async function GET(req: NextRequest) {
     const msgSince = read.messagesAt ?? "";
     const unreadMessages = messages.filter((m) => m.toId === user.id && m.createdAt > msgSince).length;
 
+    const cards = activeProjects
+      .map((p) => {
+        const st = projectStats(p, tasks, today);
+        const { score, reasons } = attention(p, st, today);
+        const card: ProjectCard = {
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          client: p.client,
+          progress: st.progress,
+          expected: st.expected,
+          overdue: st.overdue,
+          nextTask: st.next?.title,
+          schedule: st.schedule,
+          dueDate: p.dueDate,
+          reasons,
+        };
+        return { score, card };
+      })
+      .sort((a, b) => b.score - a.score || (a.card.dueDate ?? "9999").localeCompare(b.card.dueDate ?? "9999"));
+
     const data: SummaryResponse = {
       today,
       myOpenTasks,
@@ -149,23 +171,8 @@ export async function GET(req: NextRequest) {
       activity: sortedActivity.slice(0, 30),
       unreadActivity,
       unreadMessages,
-      projects: activeProjects
-        .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"))
-        .map((p) => {
-          const st = projectStats(p, tasks, today);
-          return {
-            id: p.id,
-            code: p.code,
-            name: p.name,
-            client: p.client,
-            progress: st.progress,
-            expected: st.expected,
-            overdue: st.overdue,
-            nextTask: st.next?.title,
-          };
-        })
-        .sort((a, b) => b.overdue - a.overdue)
-        .slice(0, 4),
+      projects: cards.slice(0, 4).map((x) => x.card),
+      focus: cards[0]?.score ? cards[0].card : undefined,
       overview: buildOverview(tasks, projects, today),
     };
     return ok(data);

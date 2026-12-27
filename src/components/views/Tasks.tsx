@@ -5,7 +5,7 @@ import useSWR, { mutate as globalMutate } from "swr";
 import { useMe } from "../AppShell";
 import { api, fetcher, refresh, toast, toastError } from "../client";
 import { useLocalState, useUrlState } from "../hooks";
-import { IconColumns, IconList, IconPlus, IconSend, IconTrash } from "../icons";
+import { IconCheck, IconColumns, IconList, IconPlus, IconSend, IconTrash, IconX } from "../icons";
 import {
   Avatar,
   Button,
@@ -30,6 +30,7 @@ import {
   otherOf,
   type Priority,
   type Project,
+  type SubTask,
   type Task,
   type TaskStatus,
   type UserId,
@@ -309,6 +310,12 @@ function TaskCard({ task, sub, today, onOpen }: { task: Task; sub: string; today
           <Chip tone={due.tone === "over" ? "rust" : due.tone === "later" ? "neutral" : "amber"}>{due.text}</Chip>
         )}
         <span className="flex-1" />
+        {!!task.checklist?.length && (
+          <span className="flex items-center gap-1 text-xs text-muted" title="Việc nhỏ đã xong">
+            <IconCheck size={13} strokeWidth={2.4} />
+            {task.checklist.filter((x) => x.done).length}/{task.checklist.length}
+          </span>
+        )}
         {task.comments.length > 0 && <span className="text-xs text-muted">{task.comments.length} trao đổi</span>}
       </span>
       {task.status !== "done" && task.progress > 0 && (
@@ -389,7 +396,9 @@ export function CreateTask({
     title: "",
     description: "",
     assigneeId: otherOf(me.user.id) as UserId,
+    startDate: "",
     dueDate: "",
+    checklist: "",
     priority: "normal" as Priority,
     category: preset?.category ?? (TASK_CATEGORIES[0] as string),
     projectId: preset?.projectId ?? "",
@@ -402,7 +411,7 @@ export function CreateTask({
     e.preventDefault();
     setBusy(true);
     try {
-      await api(KEY, { method: "POST", body: f });
+      await api(KEY, { method: "POST", body: { ...f, checklist: f.checklist.split("\n").map((title) => ({ title })) } });
       toast(f.assigneeId === me.user.id ? "Đã tạo việc" : `Đã giao việc cho ${PEOPLE[f.assigneeId].title}`);
       refresh(KEY);
       setF(empty);
@@ -442,6 +451,15 @@ export function CreateTask({
           <PersonPicker value={f.assigneeId} onChange={(v) => setF({ ...f, assigneeId: v })} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
+          <Field label="Ngày bắt đầu">
+            <input
+              type="date"
+              max={f.dueDate || undefined}
+              className={inputCls}
+              value={f.startDate}
+              onChange={(e) => setF({ ...f, startDate: e.target.value })}
+            />
+          </Field>
           <Field label="Hạn hoàn thành" hint={f.dueDate ? longDate(f.dueDate) : undefined}>
             <input
               type="date"
@@ -463,14 +481,14 @@ export function CreateTask({
               ))}
             </select>
           </Field>
+          <Field label="Lĩnh vực">
+            <select className={inputCls} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+              {TASK_CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
         </div>
-        <Field label="Lĩnh vực">
-          <select className={inputCls} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
-            {TASK_CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </Field>
         <PlacementFields value={f} onChange={(p) => setF({ ...f, ...p })} />
         <Field label="Mô tả, yêu cầu" hint="Ghi rõ kết quả cần có, tài liệu liên quan, người liên hệ.">
           <textarea
@@ -478,6 +496,15 @@ export function CreateTask({
             className={inputCls}
             value={f.description}
             onChange={(e) => setF({ ...f, description: e.target.value })}
+          />
+        </Field>
+        <Field label="Việc nhỏ" hint="Mỗi dòng một việc. Tích xong mục nào thì tiến độ tự tăng mục đó.">
+          <textarea
+            rows={3}
+            className={inputCls}
+            value={f.checklist}
+            onChange={(e) => setF({ ...f, checklist: e.target.value })}
+            placeholder={"Lấy số liệu đầu vào\nLập bản nháp\nGửi khách góp ý"}
           />
         </Field>
       </form>
@@ -543,6 +570,7 @@ export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void 
     title: task.title,
     description: task.description,
     assigneeId: task.assigneeId,
+    startDate: task.startDate ?? "",
     dueDate: task.dueDate ?? "",
     priority: task.priority,
     category: task.category,
@@ -557,6 +585,7 @@ export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void 
     f.title !== task.title ||
     f.description !== task.description ||
     f.assigneeId !== task.assigneeId ||
+    f.startDate !== (task.startDate ?? "") ||
     f.dueDate !== (task.dueDate ?? "") ||
     f.priority !== task.priority ||
     f.category !== task.category ||
@@ -665,30 +694,43 @@ export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void 
           </div>
         </div>
 
-        <div>
-          <div className="mb-1.5 flex justify-between text-[13px]">
-            <span className="font-medium text-ink-2">Tiến độ</span>
-            <span className="text-muted">{progress}%</span>
+        <Checklist task={task} />
+
+        {!task.checklist?.length && (
+          <div>
+            <div className="mb-1.5 flex justify-between text-[13px]">
+              <span className="font-medium text-ink-2">Tiến độ</span>
+              <span className="text-muted">{progress}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={progress}
+              onChange={(e) => setProgress(Number(e.target.value))}
+              onMouseUp={() => progress !== task.progress && patch({ progress })}
+              onTouchEnd={() => progress !== task.progress && patch({ progress })}
+              onKeyUp={() => progress !== task.progress && patch({ progress })}
+              className="w-full accent-deep"
+              aria-label="Tiến độ"
+            />
           </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={progress}
-            onChange={(e) => setProgress(Number(e.target.value))}
-            onMouseUp={() => progress !== task.progress && patch({ progress })}
-            onTouchEnd={() => progress !== task.progress && patch({ progress })}
-            onKeyUp={() => progress !== task.progress && patch({ progress })}
-            className="w-full accent-deep"
-            aria-label="Tiến độ"
-          />
-        </div>
+        )}
 
         <Field label="Người thực hiện">
           <PersonPicker value={f.assigneeId} onChange={(v) => setF({ ...f, assigneeId: v })} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
+          <Field label="Ngày bắt đầu">
+            <input
+              type="date"
+              max={f.dueDate || undefined}
+              className={inputCls}
+              value={f.startDate}
+              onChange={(e) => setF({ ...f, startDate: e.target.value })}
+            />
+          </Field>
           <Field label="Hạn hoàn thành" hint={f.dueDate ? longDate(f.dueDate) : undefined}>
             <input
               type="date"
@@ -710,14 +752,14 @@ export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void 
               ))}
             </select>
           </Field>
+          <Field label="Lĩnh vực">
+            <select className={inputCls} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+              {TASK_CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
         </div>
-        <Field label="Lĩnh vực">
-          <select className={inputCls} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
-            {TASK_CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </Field>
         <PlacementFields value={f} onChange={(p) => setF({ ...f, ...p })} />
         <Field label="Mô tả, yêu cầu">
           <textarea
@@ -758,5 +800,103 @@ export function TaskDetail({ task, onClose }: { task: Task; onClose: () => void 
         </div>
       </div>
     </Drawer>
+  );
+}
+
+/** Việc nhỏ trong công việc; tích xong mục nào thì máy chủ tính lại tiến độ */
+function Checklist({ task }: { task: Task }) {
+  const [pending, setPending] = useState<SubTask[] | null>(null);
+  const [title, setTitle] = useState("");
+  const list = pending ?? task.checklist ?? [];
+  const locked = pending !== null || task.status === "done";
+  const n = list.filter((x) => x.done).length;
+
+  async function save(next: (Omit<SubTask, "id"> & { id?: string })[]) {
+    setPending(next.map((x, i) => ({ ...x, id: x.id ?? `moi-${i}` })));
+    try {
+      await api(`/api/tasks/${task.id}`, { method: "PATCH", body: { checklist: next } });
+      await globalMutate(KEY);
+      refresh();
+      return true;
+    } catch (e) {
+      toastError(e);
+      return false;
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <section aria-label="Việc nhỏ">
+      <div className="mb-1.5 flex justify-between text-[13px]">
+        <span className="font-medium text-ink-2">Việc nhỏ</span>
+        {list.length > 0 && (
+          <span className="text-muted">
+            xong {n}/{list.length}, tiến độ {task.progress}%
+          </span>
+        )}
+      </div>
+      {list.length > 0 && (
+        <>
+          <span className="mb-2 block h-2 overflow-hidden rounded-full bg-line-2">
+            <span className="bar-fill block h-full rounded-full bg-sprout" style={{ width: `${(n / list.length) * 100}%` }} />
+          </span>
+          <ul className="mb-2 divide-y divide-line-2 rounded-xl border border-line">
+            {list.map((x) => (
+              <li key={x.id} className="flex items-center">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={x.done}
+                  disabled={locked}
+                  onClick={() => save(list.map((y) => (y.id === x.id ? { ...y, done: !y.done } : y)))}
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 py-2 pl-3 text-left text-sm"
+                >
+                  <span
+                    className={cx(
+                      "grid size-5 shrink-0 place-items-center rounded-md border",
+                      x.done ? "border-leaf bg-leaf text-white" : "border-muted/60 bg-white text-transparent",
+                    )}
+                  >
+                    <IconCheck size={13} strokeWidth={3} />
+                  </span>
+                  <span className={cx("min-w-0 break-words", x.done && "text-muted line-through")}>{x.title}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Bỏ việc nhỏ ${x.title}`}
+                  disabled={locked}
+                  onClick={() => save(list.filter((y) => y.id !== x.id))}
+                  className="grid size-11 shrink-0 place-items-center text-muted hover:text-rust"
+                >
+                  <IconX size={15} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {task.status !== "done" && (
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (title.trim() && (await save([...list, { title, done: false }]))) setTitle("");
+          }}
+        >
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={200}
+            placeholder={list.length ? "Thêm việc nhỏ" : "Chia việc này thành các việc nhỏ"}
+            aria-label="Tên việc nhỏ"
+            className={inputCls}
+          />
+          <Button type="submit" disabled={locked || !title.trim()} icon={<IconPlus size={16} />}>
+            Thêm
+          </Button>
+        </form>
+      )}
+    </section>
   );
 }

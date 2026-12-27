@@ -3,7 +3,7 @@ import { clientMoney } from "./clients";
 import { listAll } from "./db";
 import { demoReply } from "./demo-ai";
 import { isDemo } from "./demo-mode";
-import { projectStats } from "./projects";
+import { costTotal, projectStats } from "./projects";
 import { addDays, fmtDate, fmtMoney, longDate, nowHM, todayISO } from "./time";
 import {
   APPROVAL_STATUS,
@@ -84,7 +84,7 @@ export async function buildContext(): Promise<string> {
     const st = projectStats(p, tasks, today);
     const unpaid = p.payments.filter((x) => !x.paidAt);
     lines.push(
-      `- ${p.code} [${PROJECT_STATUS[p.status]}, ${st.progress}%] ${p.name}${p.client ? ` | khách hàng: ${p.client}` : ""} | quản lý: ${PEOPLE[p.managerId].title} | lĩnh vực: ${p.category}${p.dueDate ? ` | hạn: ${fmtDate(p.dueDate)}` : ""} | giai đoạn: ${st.stages.map((s) => `${s.name} ${s.progress}%`).join("; ")}${st.next ? ` | bước tiếp theo: ${st.next.title}` : ""}${st.overdue ? ` | ${st.overdue} việc quá hạn` : ""}${unpaid.length ? ` | chưa thu: ${unpaid.map((x) => `${x.label}${x.amount ? ` ${fmtMoney(x.amount)}` : ""}${x.dueDate ? ` (hạn ${fmtDate(x.dueDate)})` : ""}`).join("; ")}` : ""}`,
+      `- ${p.code} [${PROJECT_STATUS[p.status]}, ${st.progress}%] ${p.name}${p.client ? ` | khách hàng: ${p.client}` : ""} | quản lý: ${PEOPLE[p.managerId].title} | lĩnh vực: ${p.category}${p.dueDate ? ` | hạn: ${fmtDate(p.dueDate)}` : ""} | giai đoạn: ${st.stages.map((s) => `${s.name} ${s.progress}%`).join("; ")}${st.next ? ` | bước tiếp theo: ${st.next.title}` : ""}${st.overdue ? ` | ${st.overdue} việc quá hạn` : ""}${p.costs?.length ? ` | đã chi: ${fmtMoney(costTotal(p))}${p.budget ? ` trên dự toán ${fmtMoney(p.budget)}` : ""}` : ""}${unpaid.length ? ` | chưa thu: ${unpaid.map((x) => `${x.label}${x.amount ? ` ${fmtMoney(x.amount)}` : ""}${x.dueDate ? ` (hạn ${fmtDate(x.dueDate)})` : ""}`).join("; ")}` : ""}`,
     );
   }
 

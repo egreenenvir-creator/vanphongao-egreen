@@ -1,6 +1,6 @@
 import "server-only";
 import { calcDefaults } from "./calc";
-import { TEMPLATES } from "./projects";
+import { TEMPLATES, checklistProgress } from "./projects";
 import { isDemo } from "./demo-mode";
 import { quoteSheet } from "./sheet";
 import { kv } from "./store";
@@ -11,6 +11,7 @@ import type {
   Calc,
   CalEvent,
   Client,
+  CostKind,
   Deal,
   Message,
   OfficeDoc,
@@ -69,6 +70,10 @@ function build(today: string) {
     manager: UserId;
     next: number;
     payments: [string, number, number, boolean][];
+    budget: number;
+    costs: [string, CostKind, number, number][];
+    /** Việc nhỏ của việc đang làm; dấu + là đã xong */
+    checklist: string[];
   }) {
     const t = TEMPLATES.find((x) => x.id === o.template)!;
     const stages = t.stages.map((s, i) => ({ id: `${o.id}-s${i}`, name: s.name }));
@@ -92,8 +97,11 @@ function build(today: string) {
         dueDate: day(due),
         paidAt: paid ? day(due) : undefined,
       })),
+      budget: o.budget,
+      costs: o.costs.map(([label, kind, amount, n], i) => ({ id: `${o.id}-c${i}`, label, kind, amount, date: day(n) })),
       ...past(o.start),
     });
+    const current = o.checklist.map((x, i) => ({ id: `${o.id}-n${i}`, title: x.replace("+", ""), done: x.startsWith("+") }));
     const steps = t.stages.flatMap((s, i) => s.tasks.map((title) => ({ title, stageId: stages[i].id })));
     steps.forEach((s, i) => {
       const finished = i < o.done;
@@ -108,11 +116,13 @@ function build(today: string) {
         category: t.category,
         priority: i === o.done ? "high" : "normal",
         status: finished ? "done" : i === o.done ? "doing" : "todo",
-        progress: finished ? 100 : i === o.done ? 60 : 0,
+        progress: finished ? 100 : i === o.done ? checklistProgress(current) : 0,
         assigneeId: i % 4 === 3 ? GD : o.manager,
         creatorId: GD,
+        startDate: i === o.done ? day(o.next - 12) : undefined,
         dueDate: day(due),
-        completedAt: finished ? at(due, "16:00") : undefined,
+        checklist: i === o.done ? current : undefined,
+        completedAt: finished ? at(due + (i === 3 ? 2 : 0), "16:00") : undefined,
         comments: [],
         projectId: o.id,
         stageId: s.stageId,
@@ -122,12 +132,21 @@ function build(today: string) {
     });
   }
 
-  project({ id: "da1", template: "gpmt", name: "Giấy phép môi trường nhà máy bao bì", client: "kh1", start: -48, due: 35, done: 5, manager: PGD, next: 0,
-    payments: [["Tạm ứng", 96_000_000, -42, true], ["Nộp hồ sơ", 64_000_000, -5, false], ["Nhận giấy phép", 80_000_000, 38, false]] });
+  project({ id: "da1", template: "gpmt", name: "Giấy phép môi trường nhà máy bao bì", client: "kh1", start: -48, due: 18, done: 5, manager: PGD, next: 0,
+    payments: [["Tạm ứng", 96_000_000, -42, true], ["Nộp hồ sơ", 64_000_000, -5, false], ["Nhận giấy phép", 80_000_000, 22, false]],
+    budget: 150_000_000,
+    costs: [["Lấy mẫu, phân tích hiện trạng", "phan_tich", 46_000_000, -38], ["Thuê tư vấn phản biện", "thue_ngoai", 32_000_000, -20], ["Đi lại, in ấn hồ sơ", "di_lai", 9_500_000, -9]],
+    checklist: ["+In và đóng quyển hồ sơ", "+Khách hàng ký, đóng dấu", "Nộp hồ sơ bổ sung", "Nhận phiếu tiếp nhận"] });
   project({ id: "da2", template: "htxl", name: "Hệ thống xử lý nước thải 50 m³/ngày", client: "kh2", start: -60, due: 65, done: 7, manager: PGD, next: -3,
-    payments: [["Tạm ứng", 420_000_000, -45, true], ["Giao thiết bị", 560_000_000, 12, false], ["Nghiệm thu", 350_000_000, 66, false]] });
-  project({ id: "da3", template: "quan-trac", name: "Quan trắc môi trường định kỳ", client: "kh3", start: -20, due: 9, done: 4, manager: PGD, next: 2,
-    payments: [["Thanh toán một lần", 48_000_000, 14, false]] });
+    payments: [["Tạm ứng", 420_000_000, -45, true], ["Giao thiết bị", 560_000_000, 12, false], ["Nghiệm thu", 350_000_000, 66, false]],
+    budget: 980_000_000,
+    costs: [["Khảo sát, thiết kế", "nhan_cong", 65_000_000, -40], ["Vật liệu xây dựng bể", "vat_tu", 185_000_000, -18], ["Đặt cọc máy thổi khí, bơm", "vat_tu", 120_000_000, -4]],
+    checklist: ["+Chốt danh mục vật tư", "+Lấy 3 báo giá nhà cung cấp", "+Đặt cọc máy thổi khí, bơm", "Đặt tủ điện điều khiển", "Nhận hàng tại công trình"] });
+  project({ id: "da3", template: "quan-trac", name: "Quan trắc môi trường định kỳ", client: "kh3", start: -20, due: 18, done: 4, manager: PGD, next: 2,
+    payments: [["Tạm ứng", 20_000_000, -15, true], ["Nộp báo cáo", 28_000_000, 22, false]],
+    budget: 30_000_000,
+    costs: [["Phân tích mẫu nước thải, khí thải", "phan_tich", 18_500_000, -6], ["Xe đi lấy mẫu", "di_lai", 2_400_000, -12]],
+    checklist: ["+Nhập kết quả phân tích", "+Đối chiếu quy chuẩn nước thải", "Đối chiếu quy chuẩn khí thải"] });
 
   const single = (id: string, title: string, a: UserId, due: number | null, extra: Partial<Task> = {}): Task => ({
     id, title, description: "", category: "Hành chính & kế toán", priority: "normal", status: "todo", progress: 0,
@@ -147,9 +166,9 @@ function build(today: string) {
     code: `HD-${year}-00${n}`, note: "", creatorId: PGD, ...past(-10 * n), ...d,
   });
   const deals: Deal[] = [
-    deal({ id: "hd1", clientId: "kh1", title: "Hồ sơ giấy phép môi trường", category: "Hồ sơ pháp lý môi trường", stage: "signed", value: 240_000_000, quoteDate: day(-62), signedAt: day(-50), endDate: day(38), projectId: "da1" }, 1),
+    deal({ id: "hd1", clientId: "kh1", title: "Hồ sơ giấy phép môi trường", category: "Hồ sơ pháp lý môi trường", stage: "signed", value: 240_000_000, quoteDate: day(-62), signedAt: day(-50), endDate: day(22), projectId: "da1" }, 1),
     deal({ id: "hd2", clientId: "kh2", title: "Thiết kế, thi công hệ thống nước thải 50 m³/ngày", category: "Thiết kế & thi công", stage: "signed", value: 1_330_000_000, quoteDate: day(-80), signedAt: day(-61), endDate: day(66), projectId: "da2" }, 2),
-    deal({ id: "hd3", clientId: "kh3", title: "Quan trắc môi trường định kỳ", category: "Quan trắc môi trường", stage: "signed", value: 48_000_000, quoteDate: day(-30), signedAt: day(-21), endDate: day(14), projectId: "da3" }, 3),
+    deal({ id: "hd3", clientId: "kh3", title: "Quan trắc môi trường định kỳ", category: "Quan trắc môi trường", stage: "signed", value: 48_000_000, quoteDate: day(-30), signedAt: day(-21), endDate: day(22), projectId: "da3" }, 3),
     deal({ id: "hd4", clientId: "kh4", title: "Đăng ký môi trường cho khách sạn", category: "Hồ sơ pháp lý môi trường", stage: "sent", value: 35_000_000, quoteDate: day(-7) }, 4),
     deal({ id: "hd5", clientId: "kh5", title: "Hệ thống xử lý khí thải hàn", category: "Thiết kế & thi công", stage: "sent", value: 420_000_000, quoteDate: day(-3), approvalId: "tk3" }, 5),
     deal({ id: "hd6", clientId: "kh3", title: "Cung cấp hoá chất xử lý nước thải", category: "Vận hành & bàn giao", stage: "draft", value: 86_000_000, approvalId: "tk1" }, 6),
@@ -231,7 +250,7 @@ function build(today: string) {
 }
 
 /** Tăng số phiên bản khi đổi dữ liệu mẫu, để bản demo đang chạy nạp lại ngay */
-const stamp = (today: string) => `${today}.2`;
+const stamp = (today: string) => `${today}.3`;
 
 export async function resetDemoData(): Promise<void> {
   if (!isDemo()) throw new Error("Chỉ đặt lại dữ liệu trên bản demo.");

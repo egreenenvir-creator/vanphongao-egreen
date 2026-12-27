@@ -308,6 +308,15 @@ body {
     size: A4;
     margin: 16mm 15mm;
   }
+  /* Báo cáo nhiều cột thì in khổ ngang */
+  @page ngang {
+    size: A4 landscape;
+    margin: 13mm 12mm;
+  }
+  .print-wide {
+    page: ngang;
+    font-size: 9.5pt !important;
+  }
   html,
   body {
     background: #fff;

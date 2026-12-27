@@ -13,6 +13,9 @@ Trên trang đăng nhập chỉ cần bấm vào tên mình rồi nhập mật k
 
 - **Tổng quan**: lời chào và tóm tắt trong ngày, dải "nhịp ngày" hiển thị lịch theo giờ, danh sách việc cần xử lý (hồ sơ chờ duyệt, hồ sơ bị yêu cầu bổ sung, việc quá hạn), lịch và hạn chót 14 ngày tới, hoạt động gần đây.
 - **Dự án & hồ sơ**: mỗi công trình/hồ sơ là một dự án có mã `DA-năm-số`, chia giai đoạn, % tiến độ tự tính từ công việc, bước tiếp theo, các đợt thanh toán và link thư mục Drive. Tạo nhanh từ mẫu quy trình (sửa mẫu trong `src/lib/projects.ts`).
+- **Theo dõi tiến độ**: chia việc thành việc nhỏ (tiến độ tự tính), biểu đồ Gantt trong từng dự án, nhãn Chậm/Đúng/Sớm lịch và thẻ "Dự án cần chú ý nhất" trên Tổng quan (cách chấm điểm ở `src/lib/projects.ts`).
+- **Chi phí dự án**: ghi khoản chi kèm link chứng từ, so với dự toán và giá trị hợp đồng.
+- **Báo cáo**: tiến độ dự án, việc đúng hạn và trễ hạn, thu chi theo kỳ; in PDF hoặc xuất Excel (`src/lib/reports.ts`).
 - **Công cụ tính toán**: bể xử lý nước thải, hoá chất, bơm và máy thổi khí (công thức ở `src/lib/calc.ts`), bảng tính có công thức; lưu theo dự án, in hoặc lưu PDF có logo.
 - **Thời tiết** trên Tổng quan: dữ liệu mở của MET Norway (CC BY 4.0), trình duyệt gọi thẳng, cần giữ dòng ghi nguồn.
 - **Giao việc**: giao việc cho nhau hoặc tự tạo việc; hạn chót, mức ưu tiên, lĩnh vực (hồ sơ pháp lý môi trường, quan trắc, báo giá & hợp đồng, thiết kế & thi công…); bảng kéo thả 4 cột (Cần làm, Đang làm, Chờ nghiệm thu, Hoàn thành) hoặc dạng danh sách; tiến độ %, trao đổi trong từng việc.

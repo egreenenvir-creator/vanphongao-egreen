@@ -122,6 +122,12 @@ export function fmtMoney(n?: number): string {
   return new Intl.NumberFormat("vi-VN").format(n) + " đ";
 }
 
+/** Thêm dấu chấm hàng nghìn khi đang gõ số tiền */
+export function digits(v: string): string {
+  const d = v.replace(/\D/g, "");
+  return d ? new Intl.NumberFormat("vi-VN").format(Number(d)) : "";
+}
+
 export function monthLabel(year: number, month: number): string {
   return `Tháng ${month}/${year}`;
 }

@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { resolvePlacement } from "@/lib/project-server";
+import { parseChecklist, resolvePlacement } from "@/lib/project-server";
 import { fail, ok, oneOf, readBody, text, withUser } from "@/lib/api";
 import { listAll, logActivity, newId, nowTs, saveOne } from "@/lib/db";
 import { isISODate } from "@/lib/time";
@@ -21,6 +21,9 @@ export async function POST(req: NextRequest) {
     const assigneeId = isUserId(b.assigneeId) ? b.assigneeId : user.id;
     const place = await resolvePlacement(b.projectId, b.stageId);
     if ("error" in place) return fail(place.error);
+    const startDate = isISODate(b.startDate) ? b.startDate : undefined;
+    const dueDate = isISODate(b.dueDate) ? b.dueDate : undefined;
+    if (startDate && dueDate && dueDate < startDate) return fail("Hạn hoàn thành phải sau ngày bắt đầu.");
     const now = nowTs();
     const task: Task = {
       id: newId(),
@@ -32,7 +35,9 @@ export async function POST(req: NextRequest) {
       progress: 0,
       assigneeId,
       creatorId: user.id,
-      dueDate: isISODate(b.dueDate) ? b.dueDate : undefined,
+      startDate,
+      dueDate,
+      checklist: parseChecklist(b.checklist),
       createdAt: now,
       updatedAt: now,
       comments: [],

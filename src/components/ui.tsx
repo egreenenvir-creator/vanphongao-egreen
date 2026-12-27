@@ -134,7 +134,7 @@ export function PersonPicker({
             onClick={() => onChange(id)}
             aria-pressed={on}
             className={cx(
-              "flex flex-1 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors",
+              "flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors",
               on ? "border-deep bg-water-2" : "border-line bg-white hover:bg-water-2",
             )}
           >

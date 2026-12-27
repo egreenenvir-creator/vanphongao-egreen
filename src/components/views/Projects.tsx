@@ -9,23 +9,27 @@ import { api, fetcher, refresh, toast, toastError } from "../client";
 import { useUrlState, useUrlUpdate } from "../hooks";
 import { IconArrowLeft, IconCheck, IconPlus, IconTrash } from "../icons";
 import { Avatar, Button, Chip, Empty, Field, Loading, Modal, PersonPicker, cx, inputBase, inputCls } from "../ui";
+import Gantt from "./Gantt";
+import ProjectCosts from "./ProjectCosts";
 import { CreateTask, TaskDetail } from "./Tasks";
 import { TEMPLATES, paymentTotals, projectStats, type ProjectStats } from "@/lib/projects";
 import {
   PEOPLE,
   PROJECT_STATUS,
+  SCHEDULE,
   TASK_CATEGORIES,
   type Calc,
   type Client,
   type Payment,
   type Project,
   type ProjectStatus,
+  type Schedule,
   type Stage,
   type Task,
   type UserId,
 } from "@/lib/types";
 import { CALC_KINDS } from "@/lib/calc";
-import { dueInfo, fmtDate, fmtDateShort, fmtMoney, todayISO } from "@/lib/time";
+import { digits, dueInfo, fmtDate, fmtDateShort, fmtMoney, todayISO } from "@/lib/time";
 
 const KEY = "/api/projects";
 const TASKS = "/api/tasks";
@@ -82,6 +86,17 @@ export function ProgressBar({ value, expected, className }: { value: number; exp
       <span className="w-9 text-right text-xs font-medium text-ink-2">{value}%</span>
     </span>
   );
+}
+
+const SCHEDULE_TONE: Record<Schedule, "rust" | "leaf" | "water" | "neutral"> = {
+  late: "rust",
+  ontrack: "leaf",
+  early: "water",
+  waiting: "neutral",
+};
+
+export function ScheduleChip({ value }: { value?: Schedule }) {
+  return value ? <Chip tone={SCHEDULE_TONE[value]}>{SCHEDULE[value]}</Chip> : null;
 }
 
 /* ---------------- Danh sách ---------------- */
@@ -191,7 +206,10 @@ function ProjectList({
                 className="grid w-full grid-cols-1 gap-x-6 gap-y-2.5 px-4 py-3.5 text-left hover:bg-water-2 md:grid-cols-[minmax(0,1fr)_240px_132px] md:items-center"
               >
                 <span className="min-w-0">
-                  <span className="block font-medium leading-snug">{p.name}</span>
+                  <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="font-medium leading-snug">{p.name}</span>
+                    <ScheduleChip value={st.schedule} />
+                  </span>
                   <span className="mt-0.5 block truncate text-[13px] text-muted">
                     {p.code}
                     {p.client && `, ${p.client}`}
@@ -378,6 +396,8 @@ function ProjectDetail({ project, tasks, onBack }: { project: Project; tasks: Ta
   const today = todayISO();
   const st = projectStats(project, tasks, today);
   const [taskId, setTaskId] = useUrlState("viec");
+  const [view, setView] = useUrlState("xem");
+  const gantt = view === "gantt";
   const [editing, setEditing] = useState(false);
   const [addTo, setAddTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -482,8 +502,30 @@ function ProjectDetail({ project, tasks, onBack }: { project: Project; tasks: Ta
         )}
       </section>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-5">
+      <div className="flex gap-1 border-b border-line" role="tablist" aria-label="Cách xem công việc">
+        {[
+          { on: !gantt, label: "Các bước", go: () => setView(null) },
+          { on: gantt, label: "Biểu đồ Gantt", go: () => setView("gantt") },
+        ].map((t) => (
+          <button
+            key={t.label}
+            role="tab"
+            aria-selected={t.on}
+            onClick={t.go}
+            className={cx(
+              "-mb-px border-b-2 px-3 py-2 text-sm",
+              t.on ? "border-deep font-semibold text-deep" : "border-transparent text-ink-2 hover:text-ink",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {gantt && <Gantt project={project} st={st} today={today} onOpen={setTaskId} />}
+
+      <div className={cx("grid grid-cols-1 items-start gap-6", !gantt && "lg:grid-cols-[minmax(0,1fr)_320px]")}>
+        <div className={gantt ? "hidden" : "space-y-5"}>
           {st.stages.map((s) => (
             <section key={s.id}>
               <div className="mb-2 flex items-baseline gap-2">
@@ -516,8 +558,9 @@ function ProjectDetail({ project, tasks, onBack }: { project: Project; tasks: Ta
           ))}
         </div>
 
-        <aside className="space-y-6">
+        <aside className={gantt ? "grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-3" : "space-y-6"}>
           <Payments project={project} busy={busy} onSave={patch} />
+          <ProjectCosts project={project} onSave={patch} />
           <section>
             <h3 className="mb-2 text-[15px] font-semibold">Thông tin</h3>
             <dl className="space-y-2.5 rounded-xl border border-line bg-white px-4 py-3.5 text-sm">
@@ -593,7 +636,9 @@ function StageTrack({ st }: { st: ProjectStats }) {
     <section className="rounded-2xl border border-line bg-white p-4 sm:p-5" aria-label="Tiến độ theo giai đoạn">
       <div className="mb-4">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
-          <h3 className="text-[15px] font-semibold">Tiến độ</h3>
+          <h3 className="flex items-center gap-2.5 text-[15px] font-semibold">
+            Tiến độ <ScheduleChip value={st.schedule} />
+          </h3>
           <p className="text-sm text-muted">
             {st.done}/{st.total} việc xong
             {st.expected !== undefined && `, thời gian đã qua ${st.expected}%`}
@@ -672,7 +717,12 @@ function StepRow({
           <span className={cx("block text-sm leading-snug font-medium", done && "text-muted line-through")}>
             {task.title}
           </span>
-          {!done && task.progress > 0 && <span className="text-xs text-muted">Đang làm {task.progress}%</span>}
+          {!done && (task.progress > 0 || !!task.checklist?.length) && (
+            <span className="text-xs text-muted">
+              Đang làm {task.progress}%
+              {!!task.checklist?.length && `, xong ${task.checklist.filter((x) => x.done).length}/${task.checklist.length} việc nhỏ`}
+            </span>
+          )}
         </span>
         {due && (
           <Chip tone={due.tone === "over" ? "rust" : due.tone === "later" ? "neutral" : "amber"}>{due.text}</Chip>
@@ -686,11 +736,6 @@ function StepRow({
 /* ---------------- Thanh toán ---------------- */
 
 type PayDraft = { id?: string; label: string; amount: string; dueDate: string; paidAt?: string };
-
-const digits = (v: string) => {
-  const d = v.replace(/\D/g, "");
-  return d ? new Intl.NumberFormat("vi-VN").format(Number(d)) : "";
-};
 
 function Payments({
   project,

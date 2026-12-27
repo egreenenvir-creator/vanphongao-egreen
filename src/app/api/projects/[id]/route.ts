@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
 import { fail, ok, oneOf, readBody, safeLink, text, withUser } from "@/lib/api";
 import { getOne, listAll, logActivity, nowTs, removeOne, saveOne } from "@/lib/db";
-import { parsePayments, parseStages } from "@/lib/project-server";
+import { parseCosts, parsePayments, parseStages } from "@/lib/project-server";
 import { isISODate } from "@/lib/time";
+import { parseAmount } from "@/lib/validate";
 import { PROJECT_STATUS, TASK_CATEGORIES, isUserId, type Project, type Task } from "@/lib/types";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/projects/[id]">) {
@@ -12,6 +13,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/projects/[
     if (!project) return fail("Không tìm thấy dự án này.", 404);
     const b = await readBody(req);
     const before = project.status;
+    const costsBefore = new Set(project.costs?.map((c) => c.id));
     const paidBefore = new Set(project.payments.filter((p) => p.paidAt).map((p) => p.id));
 
     if ("name" in b) {
@@ -43,6 +45,12 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/projects/[
       project.stages = stages;
     }
     if ("payments" in b) project.payments = parsePayments(b.payments, project.payments);
+    if ("budget" in b) project.budget = parseAmount(b.budget) || undefined;
+    if ("costs" in b) {
+      const costs = parseCosts(b.costs, project.costs);
+      if (typeof costs === "string") return fail(costs);
+      project.costs = costs;
+    }
     if (oneOf(b.status, PROJECT_STATUS)) {
       project.status = b.status;
       project.completedAt = b.status === "done" ? (project.completedAt ?? nowTs()) : undefined;
@@ -62,6 +70,9 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/projects/[
       if (p.paidAt && !paidBefore.has(p.id)) {
         await logActivity(user.id, `${user.title} ghi nhận đã thu ${p.label} của "${project.name}"`, link);
       }
+    }
+    for (const c of project.costs ?? []) {
+      if (!costsBefore.has(c.id)) await logActivity(user.id, `${user.title} ghi khoản chi "${c.label}" của "${project.name}"`, link);
     }
     return ok(project);
   });

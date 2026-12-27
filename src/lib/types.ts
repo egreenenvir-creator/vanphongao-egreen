@@ -84,6 +84,13 @@ export interface Comment {
   createdAt: string;
 }
 
+/** Việc nhỏ trong một công việc; có việc nhỏ thì tiến độ tự tính theo số mục đã xong */
+export interface SubTask {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -94,7 +101,9 @@ export interface Task {
   progress: number;
   assigneeId: UserId;
   creatorId: UserId;
+  startDate?: string;
   dueDate?: string;
+  checklist?: SubTask[];
   createdAt: string;
   updatedAt: string;
   completedAt?: string;
@@ -131,6 +140,28 @@ export interface Payment {
   paidAt?: string;
 }
 
+export type CostKind = "vat_tu" | "nhan_cong" | "thue_ngoai" | "phan_tich" | "di_lai" | "khac";
+
+export const COST_KINDS: Record<CostKind, string> = {
+  vat_tu: "Vật tư, thiết bị",
+  nhan_cong: "Nhân công",
+  thue_ngoai: "Thuê ngoài",
+  phan_tich: "Lấy mẫu, phân tích",
+  di_lai: "Đi lại, công tác",
+  khac: "Khác",
+};
+
+/** Một khoản chi của dự án */
+export interface Cost {
+  id: string;
+  label: string;
+  kind: CostKind;
+  amount: number;
+  date: string;
+  /** Đường dẫn hoá đơn, chứng từ */
+  link?: string;
+}
+
 export interface Project {
   id: string;
   code: string;
@@ -147,6 +178,9 @@ export interface Project {
   link?: string;
   stages: Stage[];
   payments: Payment[];
+  /** Dự toán chi phí và các khoản đã chi */
+  budget?: number;
+  costs?: Cost[];
   createdAt: string;
   updatedAt: string;
   completedAt?: string;
@@ -436,6 +470,8 @@ export interface SummaryResponse {
   unreadActivity: number;
   unreadMessages: number;
   projects: ProjectCard[];
+  /** Dự án cần chú ý nhất, nếu có */
+  focus?: ProjectCard;
   overview: Overview;
 }
 
@@ -447,6 +483,15 @@ export interface Overview {
   money: { total: number; paid: number; rows: { key: string; label: string; amount: number; late: boolean }[] };
 }
 
+export type Schedule = "late" | "ontrack" | "early" | "waiting";
+
+export const SCHEDULE: Record<Schedule, string> = {
+  late: "Chậm lịch",
+  ontrack: "Đúng lịch",
+  early: "Sớm lịch",
+  waiting: "Chưa tới ngày bắt đầu",
+};
+
 /** Dự án đang làm, rút gọn cho trang Tổng quan */
 export interface ProjectCard {
   id: string;
@@ -457,6 +502,10 @@ export interface ProjectCard {
   expected?: number;
   overdue: number;
   nextTask?: string;
+  schedule?: Schedule;
+  dueDate?: string;
+  /** Lý do cần chú ý, việc nặng nhất đứng trước */
+  reasons: string[];
 }
 
 export interface UpcomingItem {

@@ -16,6 +16,7 @@ import {
   IconHome,
   IconLogout,
   IconMenu,
+  IconReport,
   IconSearch,
   IconSettings,
   IconSpark,
@@ -72,7 +73,13 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/cong-cu", label: "Công cụ tính toán", icon: IconCalc },
     ],
   },
-  { label: "Kinh doanh", items: [{ href: "/khach-hang", label: "Khách hàng & hợp đồng", icon: IconUsers }] },
+  {
+    label: "Kinh doanh",
+    items: [
+      { href: "/khach-hang", label: "Khách hàng & hợp đồng", icon: IconUsers },
+      { href: "/bao-cao", label: "Báo cáo", icon: IconReport },
+    ],
+  },
   {
     label: "Hỗ trợ",
     items: [
@@ -98,6 +105,7 @@ const TITLES: Record<string, string> = {
   "/khach-hang": "Khách hàng & hợp đồng",
   "/tai-lieu": "Tài liệu & văn bản",
   "/cong-cu": "Công cụ tính toán",
+  "/bao-cao": "Báo cáo",
   "/trao-doi": "Trao đổi",
   "/tro-ly-ai": "Trợ lý AI",
   "/cai-dat": "Cài đặt",

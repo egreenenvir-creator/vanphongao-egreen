@@ -1,8 +1,8 @@
 import "server-only";
-import { optText, text } from "./api";
+import { oneOf, optText, safeLink, text } from "./api";
 import { getOne, listAll, newId } from "./db";
-import { isISODate } from "./time";
-import type { Payment, Project, Stage, Task } from "./types";
+import { isISODate, todayISO } from "./time";
+import { COST_KINDS, type Cost, type Payment, type Project, type Stage, type SubTask, type Task } from "./types";
 import { parseAmount } from "./validate";
 
 type Placement = Pick<Task, "projectId" | "stageId" | "order">;
@@ -43,4 +43,37 @@ export function parsePayments(v: unknown, current: Payment[] = []): Payment[] {
     dueDate: isISODate(r.dueDate) ? r.dueDate : undefined,
     paidAt: isISODate(r.paidAt) ? r.paidAt : undefined,
   }));
+}
+
+/** Trả về chuỗi khi có lỗi cần báo cho người dùng */
+export function parseCosts(v: unknown, current: Cost[] = []): Cost[] | string {
+  const known = new Set(current.map((c) => c.id));
+  const out: Cost[] = [];
+  for (const r of rows(v, 500)) {
+    const label = text(r.label, 200);
+    const amount = parseAmount(r.amount);
+    if (!label) return "Nhập nội dung khoản chi.";
+    if (!amount) return "Nhập số tiền của khoản chi.";
+    if (text(r.link) && !safeLink(r.link)) return "Đường dẫn chứng từ phải bắt đầu bằng https://";
+    out.push({
+      id: typeof r.id === "string" && known.delete(r.id) ? r.id : newId(),
+      label,
+      kind: oneOf(r.kind, COST_KINDS) ? r.kind : "khac",
+      amount,
+      date: isISODate(r.date) ? r.date : todayISO(),
+      link: safeLink(r.link),
+    });
+  }
+  return out;
+}
+
+export function parseChecklist(v: unknown, current: SubTask[] = []): SubTask[] {
+  const known = new Set(current.map((c) => c.id));
+  const out: SubTask[] = [];
+  for (const r of rows(v, 50)) {
+    const title = text(r.title, 200);
+    if (!title) continue;
+    out.push({ id: typeof r.id === "string" && known.delete(r.id) ? r.id : newId(), title, done: r.done === true });
+  }
+  return out;
 }
