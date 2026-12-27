@@ -138,7 +138,7 @@ export default function HandoffDialog({
               })}
             </div>
             <p className="mt-2 text-[13px] text-muted">
-              Dự án, Trình ký, Khách hàng &amp; báo giá có thể kèm tên khách và số tiền. Chỉ chọn mục thật sự cần.
+              Dự án, Trình duyệt, Khách hàng &amp; báo giá có thể kèm tên khách và số tiền. Chỉ chọn mục thật sự cần.
             </p>
           </fieldset>
           <p id="xem-truoc" className="mt-5 text-sm font-semibold">

@@ -24,7 +24,7 @@ const KINDS: { col: Collection; name: string; labels: Record<string, Record<stri
   { col: "projects", name: "Dự án", labels: { status: PROJECT_STATUS } },
   { col: "deals", name: "Báo giá, hợp đồng", labels: { stage: DEAL_STAGE } },
   { col: "tasks", name: "Công việc", labels: { status: TASK_STATUS } },
-  { col: "approvals", name: "Trình ký", labels: { status: APPROVAL_STATUS, type: APPROVAL_TYPES } },
+  { col: "approvals", name: "Trình duyệt", labels: { status: APPROVAL_STATUS, type: APPROVAL_TYPES } },
   { col: "documents", name: "Tài liệu, văn bản", labels: { type: DOC_TYPES } },
   { col: "events", name: "Lịch", labels: { type: EVENT_TYPES } },
   { col: "posts", name: "Bảng tin", labels: {} },

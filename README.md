@@ -20,10 +20,10 @@ Trên trang đăng nhập chỉ cần bấm vào tên mình rồi nhập mật k
 - **Công cụ tính toán**: bể xử lý nước thải, hoá chất, bơm và máy thổi khí (công thức ở `src/lib/calc.ts`), bảng tính có công thức; lưu theo dự án, in hoặc lưu PDF có logo.
 - **Thời tiết** trên Tổng quan: dữ liệu mở của MET Norway (CC BY 4.0), trình duyệt gọi thẳng, cần giữ dòng ghi nguồn.
 - **Giao việc**: giao việc cho nhau hoặc tự tạo việc; hạn chót, mức ưu tiên, lĩnh vực (hồ sơ pháp lý môi trường, quan trắc, báo giá & hợp đồng, thiết kế & thi công…); bảng kéo thả 4 cột (Cần làm, Đang làm, Chờ nghiệm thu, Hoàn thành) hoặc dạng danh sách; tiến độ %, trao đổi trong từng việc.
-- **Trình ký**: trình báo giá, hợp đồng, đề nghị thanh toán, đề xuất mua sắm, công văn kèm số tiền và đường dẫn tài liệu (Google Drive/OneDrive). Người duyệt chọn Duyệt, Yêu cầu bổ sung hoặc Từ chối; người trình sửa và trình lại. Mỗi hồ sơ có mã `TK-năm-số` và lịch sử xử lý.
+- **Trình duyệt**: trình báo giá, hợp đồng, đề nghị thanh toán, đề xuất mua sắm, công văn kèm số tiền và đường dẫn tài liệu (Google Drive/OneDrive). Người duyệt chọn Duyệt, Yêu cầu bổ sung hoặc Từ chối; người trình sửa và trình lại. Mỗi hồ sơ có mã `TK-năm-số` và lịch sử xử lý.
 - **Lịch & nhắc hạn**: lịch tháng gồm họp, gặp khách hàng, khảo sát hiện trường, hạn nộp hồ sơ, nghiệm thu; tự hiện hạn công việc và hạn duyệt hồ sơ; danh sách nhắc hạn 14 ngày.
 - **Trao đổi**: nhắn tin giữa hai người (tự cập nhật vài giây một lần) và bảng tin có ghim.
-- **Trợ lý AI**: mỗi người một trợ lý riêng, đọc được công việc, trình ký, lịch và bảng tin (không đọc tin nhắn riêng) để tóm tắt ngày, nhắc hạn, soạn công văn, email, báo cáo tuần, góp ý hồ sơ trình ký. Trang trò chuyện có danh sách cuộc trò chuyện, tìm, đổi tên, xoá, sửa câu hỏi và trả lời lại. Nút "Hỏi trợ lý AI" trong hồ sơ trình ký chuyển sẵn câu hỏi sang.
+- **Trợ lý AI**: mỗi người một trợ lý riêng, đọc được công việc, trình duyệt, lịch và bảng tin (không đọc tin nhắn riêng) để tóm tắt ngày, nhắc hạn, soạn công văn, email, báo cáo tuần, góp ý hồ sơ trình duyệt. Trang trò chuyện có danh sách cuộc trò chuyện, tìm, đổi tên, xoá, sửa câu hỏi và trả lời lại. Nút "Hỏi trợ lý AI" trong hồ sơ trình duyệt chuyển sẵn câu hỏi sang.
 - **Thông báo**: chuông báo hoạt động mới của người kia, số đếm trên menu.
 - **Cài đặt**: đổi mật khẩu, xem trạng thái lưu trữ và AI, tải file sao lưu toàn bộ dữ liệu.
 
@@ -88,7 +88,7 @@ Mỗi người có danh sách trò chuyện riêng, người kia không xem đư
 
 ## Sao lưu
 
-Vào **Cài đặt > Tải dữ liệu sao lưu** để tải file JSON gồm công việc, hồ sơ trình ký, lịch, tin nhắn và bảng tin. Khi chạy trên máy, có thể sao lưu thẳng file `.data/vanphongao.json`.
+Vào **Cài đặt > Tải dữ liệu sao lưu** để tải file JSON gồm công việc, hồ sơ trình duyệt, lịch, tin nhắn và bảng tin. Khi chạy trên máy, có thể sao lưu thẳng file `.data/vanphongao.json`.
 
 ## Cấu trúc mã
 

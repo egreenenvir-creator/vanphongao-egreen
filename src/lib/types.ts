@@ -262,7 +262,7 @@ export interface Deal {
   endDate?: string;
   link?: string;
   note: string;
-  /** Dự án thực hiện hợp đồng và hồ sơ trình ký, nếu đã tạo */
+  /** Dự án thực hiện hợp đồng và hồ sơ trình duyệt, nếu đã tạo */
   projectId?: string;
   approvalId?: string;
   creatorId: UserId;
@@ -270,7 +270,7 @@ export interface Deal {
   updatedAt: string;
 }
 
-/* ---------------- Tài liệu & văn bản ---------------- */
+/* ---------------- Quản lý văn bản ---------------- */
 
 export type DocType = "den" | "di" | "giay_phep" | "ho_so" | "khac";
 
@@ -304,7 +304,7 @@ export interface OfficeDoc {
 /** Nhắc trước khi giấy tờ hết hạn chừng này ngày */
 export const DOC_REMIND_DAYS = 60;
 
-/* ---------------- Trình ký ---------------- */
+/* ---------------- Trình duyệt ---------------- */
 
 export type ApprovalType =
   | "bao_gia"
@@ -341,7 +341,7 @@ export type ApprovalAction =
   | "comment";
 
 export const APPROVAL_ACTION_TEXT: Record<ApprovalAction, string> = {
-  submit: "Trình ký",
+  submit: "Trình duyệt",
   approve: "Đã duyệt",
   reject: "Từ chối",
   revise: "Yêu cầu bổ sung",

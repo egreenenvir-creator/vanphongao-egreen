@@ -6,7 +6,7 @@ import { APPROVAL_TYPES, type Approval } from "@/lib/types";
 import { parseAmount } from "@/lib/validate";
 
 /**
- * Hành động trên hồ sơ trình ký:
+ * Hành động trên hồ sơ trình duyệt:
  * - Người duyệt: approve | reject | revise (từ chối và yêu cầu bổ sung cần ghi lý do)
  * - Người trình: resubmit (kèm chỉnh sửa) khi hồ sơ ở trạng thái "Cần bổ sung"
  * - Cả hai: comment

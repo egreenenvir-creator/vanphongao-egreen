@@ -70,9 +70,9 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/cong-viec", label: "Giao việc", icon: IconTasks },
       { href: "/du-an", label: "Dự án & hồ sơ", icon: IconFolder },
+      { href: "/trinh-ky", label: "Trình duyệt", icon: IconStamp },
+      { href: "/tai-lieu", label: "Quản lý văn bản", icon: IconFile },
       { href: "/cong-cu", label: "Công cụ tính toán", icon: IconCalc },
-      { href: "/trinh-ky", label: "Trình ký", icon: IconStamp },
-      { href: "/tai-lieu", label: "Tài liệu & văn bản", icon: IconFile },
     ],
   },
   {
@@ -95,17 +95,17 @@ const TABS = [
   { href: "/", label: "Tổng quan", icon: IconHome },
   { href: "/cong-viec", label: "Giao việc", icon: IconTasks },
   { href: "/du-an", label: "Dự án", icon: IconFolder },
-  { href: "/trinh-ky", label: "Trình ký", icon: IconStamp },
+  { href: "/trinh-ky", label: "Trình duyệt", icon: IconStamp },
 ] as const;
 
 const TITLES: Record<string, string> = {
   "/": "Tổng quan",
   "/du-an": "Dự án & hồ sơ",
   "/cong-viec": "Giao việc",
-  "/trinh-ky": "Trình ký",
+  "/trinh-ky": "Trình duyệt",
   "/lich": "Lịch & nhắc hạn",
   "/khach-hang": "Khách hàng & hợp đồng",
-  "/tai-lieu": "Tài liệu & văn bản",
+  "/tai-lieu": "Quản lý văn bản",
   "/cong-cu": "Công cụ tính toán",
   "/bao-cao": "Báo cáo",
   "/trao-doi": "Trao đổi",
@@ -458,7 +458,7 @@ function useOutsideClose(ref: RefObject<HTMLElement | null>, open: boolean, clos
   }, [ref, open, close]);
 }
 
-/* ---------------- Tìm nhanh việc, dự án, hồ sơ trình ký ---------------- */
+/* ---------------- Tìm nhanh việc, dự án, hồ sơ trình duyệt ---------------- */
 
 function Search({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
@@ -482,7 +482,7 @@ function Search({ onNavigate }: { onNavigate?: () => void }) {
     : [
         ...(clients ?? []).map((c) => ({ id: c.id, kind: "Khách hàng", title: c.name, sub: c.industry || c.code, text: `${c.code} ${c.name} ${c.contacts.map((x) => x.name).join(" ")}`, href: `/khach-hang?mo=${c.id}` })),
         ...(projects ?? []).map((p) => ({ id: p.id, kind: "Dự án", title: p.name, sub: p.client || p.code, text: `${p.code} ${p.name} ${p.client}`, href: `/du-an?mo=${p.id}` })),
-        ...(approvals ?? []).map((a) => ({ id: a.id, kind: "Trình ký", title: a.title, sub: a.partner || a.code, text: `${a.code} ${a.title} ${a.partner ?? ""}`, href: `/trinh-ky?mo=${a.id}` })),
+        ...(approvals ?? []).map((a) => ({ id: a.id, kind: "Trình duyệt", title: a.title, sub: a.partner || a.code, text: `${a.code} ${a.title} ${a.partner ?? ""}`, href: `/trinh-ky?mo=${a.id}` })),
         ...(documents ?? []).map((d) => ({ id: d.id, kind: "Tài liệu", title: d.title, sub: d.number || d.party || "", text: `${d.number ?? ""} ${d.title} ${d.party ?? ""}`, href: `/tai-lieu?mo=${d.id}` })),
         ...(calcs ?? []).map((c) => ({ id: c.id, kind: "Bản tính", title: c.name, sub: CALC_KINDS[c.kind].name, text: c.name, href: `/cong-cu?mo=${c.id}` })),
         ...(tasks ?? []).map((t) => ({ id: t.id, kind: "Công việc", title: t.title, sub: PEOPLE[t.assigneeId].title, text: t.title, href: `/cong-viec?mo=${t.id}` })),

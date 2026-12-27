@@ -21,7 +21,7 @@ const handler = createMcpHandler((ctx) => {
     {
       title: "Đọc tình hình văn phòng",
       description:
-        "Đọc dữ liệu mới nhất của Văn phòng số Egreen: dự án đang làm, khách hàng và báo giá, giấy tờ sắp hết hạn, công việc chưa xong, hồ sơ trình ký, lịch 14 ngày tới, bảng tin. Gọi công cụ này trước khi trả lời câu hỏi về công việc của công ty. Bỏ trống muc để đọc tất cả.",
+        "Đọc dữ liệu mới nhất của Văn phòng số Egreen: dự án đang làm, khách hàng và báo giá, giấy tờ sắp hết hạn, công việc chưa xong, hồ sơ trình duyệt, lịch 14 ngày tới, bảng tin. Gọi công cụ này trước khi trả lời câu hỏi về công việc của công ty. Bỏ trống muc để đọc tất cả.",
       inputSchema: fromJsonSchema<{ muc?: string[] }>({
         type: "object",
         properties: {
@@ -29,7 +29,7 @@ const handler = createMcpHandler((ctx) => {
             type: "array",
             items: { type: "string", enum: SECTIONS },
             description:
-              "Chỉ đọc các mục này: projects (dự án), clients (khách hàng, báo giá), documents (giấy tờ sắp hết hạn), tasks (công việc), approvals (trình ký), events (lịch), posts (bảng tin).",
+              "Chỉ đọc các mục này: projects (dự án), clients (khách hàng, báo giá), documents (giấy tờ sắp hết hạn), tasks (công việc), approvals (trình duyệt), events (lịch), posts (bảng tin).",
           },
         },
       }),

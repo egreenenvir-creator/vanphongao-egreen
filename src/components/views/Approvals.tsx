@@ -83,7 +83,7 @@ export default function ApprovalsView() {
           ))}
         </div>
         <Button variant="primary" icon={<IconPlus size={17} />} onClick={() => setCreating(true)}>
-          Trình ký
+          Trình duyệt
         </Button>
       </div>
 
@@ -96,7 +96,7 @@ export default function ApprovalsView() {
               ? `Không có hồ sơ nào chờ ${xung} duyệt.`
               : tab === "da-trinh"
                 ? `${xung[0].toUpperCase() + xung.slice(1)} chưa trình hồ sơ nào.`
-                : "Chưa có hồ sơ trình ký."
+                : "Chưa có hồ sơ trình duyệt."
           }
           text={`Trình báo giá, hợp đồng, đề nghị thanh toán cho ${me.other.title} duyệt, kèm đường dẫn tài liệu trên Google Drive hoặc OneDrive.`}
           action={
@@ -144,7 +144,7 @@ export default function ApprovalsView() {
   );
 }
 
-/* ---------------- Form trình ký (tạo mới / sửa để trình lại) ---------------- */
+/* ---------------- Form trình duyệt (tạo mới / sửa để trình lại) ---------------- */
 
 type FormState = {
   type: ApprovalType;
@@ -269,7 +269,7 @@ function ApprovalForm({ open, onClose }: { open: boolean; onClose: () => void })
         <>
           <Button onClick={onClose}>Huỷ</Button>
           <Button variant="primary" type="submit" form="create-approval" busy={busy} disabled={!f.title.trim()}>
-            {busy ? "Đang gửi" : "Trình ký"}
+            {busy ? "Đang gửi" : "Trình duyệt"}
           </Button>
         </>
       }
@@ -331,7 +331,7 @@ function ApprovalDetail({ item, onClose }: { item: Approval; onClose: () => void
 
   function askAI() {
     const prompt =
-      `Phân tích hồ sơ trình ký ${item.code} (${APPROVAL_TYPES[item.type]}): "${item.title}"` +
+      `Phân tích hồ sơ trình duyệt ${item.code} (${APPROVAL_TYPES[item.type]}): "${item.title}"` +
       `${item.partner ? `, đối tác ${item.partner}` : ""}${item.amount ? `, số tiền ${fmtMoney(item.amount)}` : ""}.` +
       `${item.description ? ` Nội dung trình: ${item.description}.` : ""}` +
       ` Nêu các điểm cần kiểm tra trước khi duyệt và gợi ý ý kiến phê duyệt.`;

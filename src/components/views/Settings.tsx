@@ -149,7 +149,7 @@ export default function SettingsView() {
         <div className="rounded-2xl border border-line bg-white p-5">
           <h2 className="text-[17px] font-bold text-deep-2">Sao lưu</h2>
           <p className="mt-1 text-sm text-muted">
-            Tải toàn bộ công việc, dự án, khách hàng, tài liệu, trình ký, lịch và tin nhắn về máy dưới dạng file JSON.
+            Tải toàn bộ công việc, dự án, khách hàng, tài liệu, trình duyệt, lịch và tin nhắn về máy dưới dạng file JSON.
           </p>
           <a
             href="/api/export"

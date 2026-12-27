@@ -145,14 +145,14 @@ export async function buildSections(): Promise<ContextSection[]> {
   const activeApprovals = approvals
     .filter((a) => a.status === "pending" || a.status === "revise")
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  lines.push(`## Hồ sơ trình ký đang mở (${activeApprovals.length})`);
+  lines.push(`## Hồ sơ trình duyệt đang mở (${activeApprovals.length})`);
   for (const a of activeApprovals.slice(0, 30)) {
     lines.push(
       `- ${a.code} [${APPROVAL_STATUS[a.status]}] ${APPROVAL_TYPES[a.type]}: ${a.title}${a.partner ? ` | đối tác: ${a.partner}` : ""}${a.amount ? ` | số tiền: ${fmtMoney(a.amount)}` : ""} | người trình: ${PEOPLE[a.submitterId].title} | người duyệt: ${PEOPLE[a.approverId].title} | ngày trình: ${fmtDate(a.createdAt.slice(0, 10))}${a.dueDate ? ` | cần duyệt trước: ${fmtDate(a.dueDate)}` : ""}${a.description ? ` | nội dung: ${a.description.slice(0, 300)}` : ""}`,
     );
   }
 
-  close("approvals", "Trình ký");
+  close("approvals", "Trình duyệt");
 
   const upcoming = events
     .filter((e) => e.date >= today && e.date <= addDays(today, 14))
@@ -191,13 +191,13 @@ Về công ty: Egreen hoạt động trong lĩnh vực môi trường, quy mô d
 Việc bạn làm:
 - Tóm tắt tình hình công việc, nhắc việc quá hạn và sắp đến hạn, sắp xếp thứ tự ưu tiên.
 - Soạn thảo: công văn, tờ trình, quyết định, thông báo nội bộ, email, tin nhắn Zalo, nội dung giao việc. Văn bản hành chính trình bày theo thể thức Nghị định 30/2020/NĐ-CP khi phù hợp.
-- Phân tích hồ sơ trình ký và gợi ý ý kiến phê duyệt, nêu điểm cần kiểm tra thêm.
+- Phân tích hồ sơ trình duyệt và gợi ý ý kiến phê duyệt, nêu điểm cần kiểm tra thêm.
 - Trả lời câu hỏi chuyên môn môi trường ở mức tham khảo; với quy định pháp luật, nêu tên văn bản và khuyên kiểm tra lại bản hiện hành.
 
 Nguyên tắc:
 - Luôn trả lời bằng tiếng Việt, xưng "em", gọi người dùng là "${user.salutation}". Ngắn gọn, đi thẳng vào việc; dùng gạch đầu dòng khi liệt kê.
 - Chỉ dựa vào dữ liệu văn phòng bên dưới khi nói về công việc, hồ sơ, lịch. Không bịa số liệu, tên khách hàng hay ngày tháng; thiếu thông tin thì nói rõ và hỏi lại.
-- Bạn không tự tạo, sửa hay duyệt hồ sơ trong hệ thống; khi cần, hướng dẫn người dùng thao tác ở mục tương ứng (Dự án & hồ sơ, Khách hàng & hợp đồng, Tài liệu & văn bản, Giao việc, Trình ký, Công cụ tính toán, Lịch, Trao đổi).`;
+- Bạn không tự tạo, sửa hay duyệt hồ sơ trong hệ thống; khi cần, hướng dẫn người dùng thao tác ở mục tương ứng (Dự án & hồ sơ, Khách hàng & hợp đồng, Quản lý văn bản, Giao việc, Trình duyệt, Công cụ tính toán, Lịch, Trao đổi).`;
 }
 
 export function nowLine(): string {

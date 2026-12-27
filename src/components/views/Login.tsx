@@ -44,7 +44,7 @@ export default function LoginView({ demo, stay }: { demo: boolean; stay?: boolea
             Văn phòng số của Ban giám đốc
           </h1>
           <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-2 sm:mt-4">
-            Giao việc, trình ký báo giá và hợp đồng, xếp lịch khảo sát, nhắc hạn nộp hồ sơ môi trường, và một trợ lý AI
+            Giao việc, trình duyệt báo giá và hợp đồng, xếp lịch khảo sát, nhắc hạn nộp hồ sơ môi trường, và một trợ lý AI
             cho mỗi người.
           </p>
         </div>

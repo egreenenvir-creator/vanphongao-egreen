@@ -84,7 +84,7 @@ export default function Dashboard() {
               Giao việc
             </QuickLink>
             <QuickLink href="/trinh-ky?tao=1" icon={<IconStamp size={17} />}>
-              Trình ký
+              Trình duyệt
             </QuickLink>
             <QuickLink href={`/lich?tao=1&ngay=${s.today}`} icon={<IconCalendar size={17} />}>
               Thêm lịch
@@ -208,7 +208,7 @@ export default function Dashboard() {
               {s.activity.length === 0 ? (
                 <Empty
                   title="Chưa có hoạt động."
-                  text="Mỗi lần giao việc, trình ký hay thêm lịch sẽ được ghi lại ở đây."
+                  text="Mỗi lần giao việc, trình duyệt hay thêm lịch sẽ được ghi lại ở đây."
                 />
               ) : (
                 <ul className="space-y-3">

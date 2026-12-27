@@ -67,7 +67,7 @@ export default function ConnectClaude({ user, request }: { user?: Person; reques
               </div>
               <p className="mt-5 font-semibold">Claude sẽ xem được</p>
               <p className="mt-1 text-[15px] leading-relaxed text-ink-2">
-                Công việc, dự án, khách hàng, báo giá và số tiền, trình ký, lịch, tài liệu, bảng tin. Dữ liệu Claude đọc được gửi tới
+                Công việc, dự án, khách hàng, báo giá và số tiền, trình duyệt, lịch, tài liệu, bảng tin. Dữ liệu Claude đọc được gửi tới
                 Anthropic để trả lời câu hỏi của bạn.
               </p>
               <p className="mt-4 font-semibold">Claude không làm được</p>

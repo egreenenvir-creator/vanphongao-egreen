@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   return withUser(req, async (user) => {
     const b = await readBody(req);
     const title = text(b.title, 200);
-    if (!title) return fail("Nhập tiêu đề hồ sơ trình ký.");
+    if (!title) return fail("Nhập tiêu đề hồ sơ trình duyệt.");
     if (!oneOf(b.type, APPROVAL_TYPES)) return fail("Chọn loại hồ sơ.");
     const approverId = isUserId(b.approverId) && b.approverId !== user.id ? b.approverId : otherOf(user.id);
     if ("link" in b && text(b.link) && !safeLink(b.link)) {

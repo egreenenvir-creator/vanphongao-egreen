@@ -61,7 +61,7 @@ export async function setDoc<T>(name: string, value: T): Promise<void> {
   await kv().set(key(name), JSON.stringify(value));
 }
 
-/** Mã hồ sơ trình ký theo năm: TK-2026-001 */
+/** Mã hồ sơ trình duyệt theo năm: TK-2026-001 */
 export async function nextApprovalCode(year: string): Promise<string> {
   const n = await kv().incr(key(`counter:approval:${year}`));
   return `TK-${year}-${String(n).padStart(3, "0")}`;
@@ -120,8 +120,8 @@ export async function ensureSeed(): Promise<void> {
     authorId: "giamdoc",
     title: "Chào mừng đến Văn phòng số Egreen",
     content:
-      "Đây là nơi Ban giám đốc giao việc, trình ký, xếp lịch và trao đổi với nhau.\n\n" +
-      "- Giao việc: mục Giao việc\n- Trình báo giá, hợp đồng, đề nghị thanh toán: mục Trình ký\n" +
+      "Đây là nơi Ban giám đốc giao việc, trình duyệt, xếp lịch và trao đổi với nhau.\n\n" +
+      "- Giao việc: mục Giao việc\n- Trình báo giá, hợp đồng, đề nghị thanh toán: mục Trình duyệt\n" +
       "- Lịch họp, khảo sát, hạn nộp hồ sơ: mục Lịch\n- Soạn thảo, tóm tắt, nhắc việc: Trợ lý AI",
     pinned: true,
     createdAt: nowTs(),
