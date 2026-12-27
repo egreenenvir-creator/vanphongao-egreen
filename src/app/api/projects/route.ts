@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 import { fail, ok, oneOf, readBody, safeLink, text, withUser } from "@/lib/api";
 import { getOne, listAll, logActivity, newId, nextProjectCode, nowTs, saveOne } from "@/lib/db";
-import { TEMPLATES, spreadDates } from "@/lib/projects";
-import { isISODate, todayISO } from "@/lib/time";
+import { TEMPLATES, spreadDates, stepNote, templateDays, type TemplateStep } from "@/lib/projects";
+import { addDays, isISODate, todayISO } from "@/lib/time";
 import { TASK_CATEGORIES, isUserId, type Deal, type Project, type Stage, type Task } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
@@ -19,20 +19,22 @@ export async function POST(req: NextRequest) {
     const name = text(b.name, 200);
     if (!name) return fail("Nhập tên dự án.");
     const startDate = isISODate(b.startDate) ? b.startDate : undefined;
-    const dueDate = isISODate(b.dueDate) ? b.dueDate : undefined;
-    if (startDate && dueDate && dueDate < startDate) return fail("Hạn hoàn thành phải sau ngày bắt đầu.");
+    const givenDue = isISODate(b.dueDate) ? b.dueDate : undefined;
+    if (startDate && givenDue && givenDue < startDate) return fail("Hạn hoàn thành phải sau ngày bắt đầu.");
     if (text(b.link) && !safeLink(b.link)) return fail("Đường dẫn hồ sơ phải bắt đầu bằng https://");
 
     const template = TEMPLATES.find((t) => t.id === b.templateId);
+    // Không nhập hạn thì lấy theo số ngày của mẫu
+    const dueDate = givenDue ?? (template && startDate ? addDays(startDate, templateDays(template)) : undefined);
     const now = nowTs();
     const projectId = newId();
     const managerId = isUserId(b.managerId) ? b.managerId : user.id;
     const category = template?.category ?? (oneOf(b.category, TASK_CATEGORIES) ? b.category : "Khác");
 
-    const plan = template?.stages ?? [{ name: "Thực hiện", tasks: [] }];
+    const plan = template?.stages ?? [{ name: "Thực hiện", tasks: [] as TemplateStep[] }];
     const stages: Stage[] = plan.map((s) => ({ id: newId(), name: s.name }));
-    const steps = plan.flatMap((s, i) => s.tasks.map((title) => ({ title, stageId: stages[i].id })));
-    const dates = spreadDates(startDate, dueDate, steps.length);
+    const steps = plan.flatMap((s, i) => s.tasks.map((x) => ({ ...x, stageId: stages[i].id })));
+    const dates = spreadDates(startDate, dueDate, steps.map((s) => s.days));
 
     // Mở dự án từ hợp đồng: mang theo giá trị hợp đồng để theo dõi thu tiền
     const deal = typeof b.dealId === "string" ? await getOne<Deal>("deals", b.dealId) : null;
@@ -64,7 +66,7 @@ export async function POST(req: NextRequest) {
         const task: Task = {
           id: newId(),
           title: s.title,
-          description: "",
+          description: stepNote(s),
           category,
           priority: "normal",
           status: "todo",
@@ -78,6 +80,7 @@ export async function POST(req: NextRequest) {
           projectId,
           stageId: s.stageId,
           order: i + 1,
+          checklist: s.sub?.map((title) => ({ id: newId(), title, done: false })),
         };
         return saveOne("tasks", task);
       }),

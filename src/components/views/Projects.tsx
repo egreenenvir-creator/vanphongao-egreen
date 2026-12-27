@@ -12,7 +12,7 @@ import { Avatar, Button, Chip, Empty, Field, Loading, Modal, PersonPicker, cx, i
 import Gantt from "./Gantt";
 import ProjectCosts from "./ProjectCosts";
 import { CreateTask, TaskDetail } from "./Tasks";
-import { TEMPLATES, paymentTotals, projectStats, type ProjectStats } from "@/lib/projects";
+import { TEMPLATES, paymentTotals, projectStats, templateDays, type ProjectStats } from "@/lib/projects";
 import {
   PEOPLE,
   PROJECT_STATUS,
@@ -29,7 +29,7 @@ import {
   type UserId,
 } from "@/lib/types";
 import { CALC_KINDS } from "@/lib/calc";
-import { digits, dueInfo, fmtDate, fmtDateShort, fmtMoney, todayISO } from "@/lib/time";
+import { addDays, digits, dueInfo, fmtDate, fmtDateShort, fmtMoney, todayISO } from "@/lib/time";
 
 const KEY = "/api/projects";
 const TASKS = "/api/tasks";
@@ -315,6 +315,24 @@ function CreateProject({ onClose }: { onClose: () => void }) {
               Tạo sẵn {template.stages.length} giai đoạn, {steps} việc
             </p>
             <p className="mt-1 text-ink-2">{template.stages.map((s) => s.name).join(" → ")}</p>
+            <details className="mt-2">
+              <summary className="cursor-pointer font-medium text-water-strong">Xem từng bước</summary>
+              <ol className="mt-2 space-y-1.5">
+                {template.stages.map((s) => (
+                  <li key={s.name}>
+                    <p className="font-medium">{s.name}</p>
+                    <ul>
+                      {s.tasks.map((x) => (
+                        <li key={x.title} className="flex justify-between gap-3 text-ink-2">
+                          <span>{x.title}</span>
+                          <span className="shrink-0 tabular-nums">{x.days} ngày</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            </details>
           </div>
         ) : (
           <Field label="Lĩnh vực">
@@ -369,8 +387,10 @@ function CreateProject({ onClose }: { onClose: () => void }) {
         {template && (
           <p className="text-xs text-muted">
             {f.startDate && f.dueDate
-              ? "Hạn từng việc được chia đều trong khoảng này, sửa lại được sau khi tạo."
-              : "Nhập đủ hai ngày để app tự chia hạn cho từng việc."}
+              ? "Hạn từng việc chia theo số ngày của mẫu cho vừa khoảng này, sửa lại được sau khi tạo."
+              : f.startDate
+                ? `Để trống hạn thì app lấy theo mẫu: ${templateDays(template)} ngày, xong ngày ${fmtDate(addDays(f.startDate, templateDays(template)))}.`
+                : "Nhập ngày bắt đầu để app tự chia hạn cho từng việc."}
           </p>
         )}
         <Field label="Người quản lý">

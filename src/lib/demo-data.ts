@@ -1,6 +1,6 @@
 import "server-only";
 import { calcDefaults } from "./calc";
-import { TEMPLATES, checklistProgress } from "./projects";
+import { TEMPLATES, checklistProgress, stepNote } from "./projects";
 import { isDemo } from "./demo-mode";
 import { quoteSheet } from "./sheet";
 import { kv } from "./store";
@@ -102,17 +102,20 @@ function build(today: string) {
       ...past(o.start),
     });
     const current = o.checklist.map((x, i) => ({ id: `${o.id}-n${i}`, title: x.replace("+", ""), done: x.startsWith("+") }));
-    const steps = t.stages.flatMap((s, i) => s.tasks.map((title) => ({ title, stageId: stages[i].id })));
+    const steps = t.stages.flatMap((s, i) => s.tasks.map((x) => ({ ...x, stageId: stages[i].id })));
+    // Việc chưa làm chia hạn theo tỉ lệ số ngày của mẫu, giống khi tạo dự án thật
+    const ahead = steps.slice(o.done + 1).reduce((n, x) => n + x.days, 0);
+    let sum = 0;
     steps.forEach((s, i) => {
       const finished = i < o.done;
-      const left = steps.length - o.done;
+      if (i > o.done) sum += s.days;
       const due = finished
         ? Math.round(o.start + ((-2 - o.start) * (i + 1)) / o.done)
-        : Math.round(o.next + ((o.due - o.next) * (i - o.done)) / Math.max(1, left - 1));
+        : Math.round(o.next + ((o.due - o.next) * sum) / Math.max(1, ahead));
       tasks.push({
         id: `${o.id}-t${i}`,
         title: s.title,
-        description: "",
+        description: stepNote(s),
         category: t.category,
         priority: i === o.done ? "high" : "normal",
         status: finished ? "done" : i === o.done ? "doing" : "todo",
@@ -121,7 +124,7 @@ function build(today: string) {
         creatorId: GD,
         startDate: i === o.done ? day(o.next - 12) : undefined,
         dueDate: day(due),
-        checklist: i === o.done ? current : undefined,
+        checklist: i === o.done ? current : s.sub?.map((title, k) => ({ id: `${o.id}-t${i}-${k}`, title, done: finished })),
         completedAt: finished ? at(due + (i === 3 ? 2 : 0), "16:00") : undefined,
         comments: [],
         projectId: o.id,
@@ -132,13 +135,13 @@ function build(today: string) {
     });
   }
 
-  project({ id: "da1", template: "gpmt", name: "Giấy phép môi trường nhà máy bao bì", client: "kh1", start: -48, due: 18, done: 5, manager: PGD, next: 0,
-    payments: [["Tạm ứng", 96_000_000, -42, true], ["Nộp hồ sơ", 64_000_000, -5, false], ["Nhận giấy phép", 80_000_000, 22, false]],
+  project({ id: "da1", template: "gpmt", name: "Giấy phép môi trường nhà máy bao bì", client: "kh1", start: -62, due: 52, done: 7, manager: PGD, next: 0,
+    payments: [["Tạm ứng", 96_000_000, -42, true], ["Nộp hồ sơ", 64_000_000, -5, false], ["Nhận giấy phép", 80_000_000, 54, false]],
     budget: 150_000_000,
     costs: [["Lấy mẫu, phân tích hiện trạng", "phan_tich", 46_000_000, -38], ["Thuê tư vấn phản biện", "thue_ngoai", 32_000_000, -20], ["Đi lại, in ấn hồ sơ", "di_lai", 9_500_000, -9]],
-    checklist: ["+In và đóng quyển hồ sơ", "+Khách hàng ký, đóng dấu", "Nộp hồ sơ bổ sung", "Nhận phiếu tiếp nhận"] });
-  project({ id: "da2", template: "htxl", name: "Hệ thống xử lý nước thải 50 m³/ngày", client: "kh2", start: -60, due: 65, done: 7, manager: PGD, next: -3,
-    payments: [["Tạm ứng", 420_000_000, -45, true], ["Giao thiết bị", 560_000_000, 12, false], ["Nghiệm thu", 350_000_000, 66, false]],
+    checklist: ["+In và đóng quyển hồ sơ", "+Nộp phí thẩm định", "Nộp hồ sơ trực tuyến", "Nhận phiếu tiếp nhận"] });
+  project({ id: "da2", template: "htxl", name: "Hệ thống xử lý nước thải 50 m³/ngày", client: "kh2", start: -75, due: 110, done: 8, manager: PGD, next: -3,
+    payments: [["Tạm ứng", 420_000_000, -45, true], ["Giao thiết bị", 560_000_000, 12, false], ["Nghiệm thu", 350_000_000, 111, false]],
     budget: 980_000_000,
     costs: [["Khảo sát, thiết kế", "nhan_cong", 65_000_000, -40], ["Vật liệu xây dựng bể", "vat_tu", 185_000_000, -18], ["Đặt cọc máy thổi khí, bơm", "vat_tu", 120_000_000, -4]],
     checklist: ["+Chốt danh mục vật tư", "+Lấy 3 báo giá nhà cung cấp", "+Đặt cọc máy thổi khí, bơm", "Đặt tủ điện điều khiển", "Nhận hàng tại công trình"] });
@@ -166,8 +169,8 @@ function build(today: string) {
     code: `HD-${year}-00${n}`, note: "", creatorId: PGD, ...past(-10 * n), ...d,
   });
   const deals: Deal[] = [
-    deal({ id: "hd1", clientId: "kh1", title: "Hồ sơ giấy phép môi trường", category: "Hồ sơ pháp lý môi trường", stage: "signed", value: 240_000_000, quoteDate: day(-62), signedAt: day(-50), endDate: day(22), projectId: "da1" }, 1),
-    deal({ id: "hd2", clientId: "kh2", title: "Thiết kế, thi công hệ thống nước thải 50 m³/ngày", category: "Thiết kế & thi công", stage: "signed", value: 1_330_000_000, quoteDate: day(-80), signedAt: day(-61), endDate: day(66), projectId: "da2" }, 2),
+    deal({ id: "hd1", clientId: "kh1", title: "Hồ sơ giấy phép môi trường", category: "Hồ sơ pháp lý môi trường", stage: "signed", value: 240_000_000, quoteDate: day(-75), signedAt: day(-63), endDate: day(54), projectId: "da1" }, 1),
+    deal({ id: "hd2", clientId: "kh2", title: "Thiết kế, thi công hệ thống nước thải 50 m³/ngày", category: "Thiết kế & thi công", stage: "signed", value: 1_330_000_000, quoteDate: day(-80), signedAt: day(-61), endDate: day(111), projectId: "da2" }, 2),
     deal({ id: "hd3", clientId: "kh3", title: "Quan trắc môi trường định kỳ", category: "Quan trắc môi trường", stage: "signed", value: 48_000_000, quoteDate: day(-30), signedAt: day(-21), endDate: day(22), projectId: "da3" }, 3),
     deal({ id: "hd4", clientId: "kh4", title: "Đăng ký môi trường cho khách sạn", category: "Hồ sơ pháp lý môi trường", stage: "sent", value: 35_000_000, quoteDate: day(-7) }, 4),
     deal({ id: "hd5", clientId: "kh5", title: "Hệ thống xử lý khí thải hàn", category: "Thiết kế & thi công", stage: "sent", value: 420_000_000, quoteDate: day(-3), approvalId: "tk3" }, 5),
@@ -250,7 +253,7 @@ function build(today: string) {
 }
 
 /** Tăng số phiên bản khi đổi dữ liệu mẫu, để bản demo đang chạy nạp lại ngay */
-const stamp = (today: string) => `${today}.3`;
+const stamp = (today: string) => `${today}.4`;
 
 export async function resetDemoData(): Promise<void> {
   if (!isDemo()) throw new Error("Chỉ đặt lại dữ liệu trên bản demo.");
