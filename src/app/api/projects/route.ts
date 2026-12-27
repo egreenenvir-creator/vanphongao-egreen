@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { fail, ok, oneOf, readBody, safeLink, text, withUser } from "@/lib/api";
 import { getOne, listAll, logActivity, newId, nextProjectCode, nowTs, saveOne } from "@/lib/db";
+import { itemAmount } from "@/lib/deals";
 import { TEMPLATES, spreadDates, stepNote, templateDays, type TemplateStep } from "@/lib/projects";
 import { addDays, isISODate, todayISO } from "@/lib/time";
 import { TASK_CATEGORIES, isUserId, type Deal, type Project, type Stage, type Task } from "@/lib/types";
@@ -38,6 +39,12 @@ export async function POST(req: NextRequest) {
 
     // Mở dự án từ hợp đồng: mang theo giá trị hợp đồng để theo dõi thu tiền
     const deal = typeof b.dealId === "string" ? await getOne<Deal>("deals", b.dealId) : null;
+    const item = deal?.items?.find((x) => x.id === b.dealItemId);
+    if (deal?.items?.length) {
+      if (deal.stage !== "signed" || item?.status !== "accepted") return fail("Chỉ mở dự án cho hạng mục khách đã chốt trong hợp đồng đã ký.");
+      if (item.projectId && (await getOne<Project>("projects", item.projectId))) return fail("Hạng mục này đã có dự án.");
+    }
+    const value = item ? itemAmount(item) : deal?.value;
 
     const project: Project = {
       id: projectId,
@@ -53,14 +60,17 @@ export async function POST(req: NextRequest) {
       dueDate,
       link: safeLink(b.link),
       stages,
-      payments: deal?.value
-        ? [{ id: newId(), label: "Giá trị hợp đồng", amount: deal.value, dueDate: deal.endDate ?? dueDate }]
+      payments: value
+        ? [{ id: newId(), label: "Giá trị hợp đồng", amount: value, dueDate: deal?.endDate ?? dueDate }]
         : [],
       createdAt: now,
       updatedAt: now,
     };
     await saveOne("projects", project);
-    if (deal) await saveOne("deals", { ...deal, projectId, updatedAt: now });
+    if (deal) {
+      const link = item ? { items: deal.items?.map((x) => (x.id === item.id ? { ...x, projectId } : x)) } : { projectId };
+      await saveOne("deals", { ...deal, ...link, updatedAt: now });
+    }
     await Promise.all(
       steps.map((s, i) => {
         const task: Task = {

@@ -1,3 +1,4 @@
+import { dealProjectIds } from "./deals";
 import { paymentTotals } from "./projects";
 import type { Client, Deal, Project } from "./types";
 
@@ -10,8 +11,8 @@ export interface ClientMoney {
 
 /** Tiền đã thu của một hợp đồng lấy từ các đợt thanh toán của dự án gắn với nó */
 export function dealPaid(deal: Deal, projects: Project[]): number {
-  const p = deal.projectId ? projects.find((x) => x.id === deal.projectId) : undefined;
-  return p ? paymentTotals(p.payments).paid : 0;
+  const ids = new Set(dealProjectIds(deal));
+  return projects.filter((p) => ids.has(p.id)).reduce((n, p) => n + paymentTotals(p.payments).paid, 0);
 }
 
 export function clientMoney(client: Client, deals: Deal[], projects: Project[]): ClientMoney {
@@ -23,7 +24,7 @@ export function clientMoney(client: Client, deals: Deal[], projects: Project[]):
 
 /** Dự án của khách: gắn qua hợp đồng, hoặc trùng tên khách hàng ghi trong dự án */
 export function clientProjects(client: Client, deals: Deal[], projects: Project[]): Project[] {
-  const ids = new Set(deals.filter((d) => d.clientId === client.id).map((d) => d.projectId));
+  const ids = new Set(deals.filter((d) => d.clientId === client.id).flatMap(dealProjectIds));
   const name = client.name.trim().toLowerCase();
   return projects.filter((p) => ids.has(p.id) || p.client.trim().toLowerCase() === name);
 }

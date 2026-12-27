@@ -1,4 +1,5 @@
 import { addDays, diffDays } from "./time";
+import { dealValueFor } from "./deals";
 import type { Cost, Deal, Payment, Project, Schedule, Stage, SubTask, Task, TASK_CATEGORIES } from "./types";
 
 /* ---------------- Mẫu quy trình ----------------
@@ -165,19 +166,11 @@ export const TEMPLATES: Template[] = [
     category: "Thiết kế & thi công",
     stages: [
       {
-        name: "Khảo sát, phương án",
+        name: "Khảo sát, tính toán",
         tasks: [
-          { title: "Khảo sát hiện trạng, lấy số liệu đầu vào", days: 3, out: "Lưu lượng, mặt bằng, yêu cầu đầu ra" },
+          { title: "Khảo sát chi tiết, chốt số liệu đầu vào", days: 3, out: "Lưu lượng, mặt bằng, yêu cầu đầu ra được khách hàng xác nhận" },
           { title: "Lấy mẫu nước thải, khí thải đầu vào", days: 7, out: "Phiếu kết quả phân tích" },
-          { title: "Tính toán, chọn phương án công nghệ", days: 7, out: "Bảng tính và sơ đồ công nghệ" },
-        ],
-      },
-      {
-        name: "Báo giá và hợp đồng",
-        tasks: [
-          { title: "Lập dự toán, báo giá", days: 5, out: "Bảng dự toán và báo giá" },
-          { title: "Duyệt báo giá", days: 2, out: "Lãnh đạo duyệt trước khi gửi" },
-          { title: "Ký hợp đồng, nhận tạm ứng", days: 10, out: "Hợp đồng đã ký, đã nhận tạm ứng" },
+          { title: "Tính toán, chốt công nghệ", days: 7, out: "Bảng tính và sơ đồ công nghệ" },
         ],
       },
       {
@@ -315,8 +308,8 @@ export function costTotal(p: Project): number {
 
 /** Giá trị hợp đồng: lấy từ hợp đồng gắn với dự án, chưa có thì cộng các đợt thanh toán */
 export function contractValue(p: Project, deals: Deal[]): number {
-  const signed = deals.filter((d) => d.projectId === p.id && d.stage === "signed" && d.value);
-  return signed.length ? signed.reduce((n, d) => n + d.value!, 0) : paymentTotals(p.payments).total;
+  const signed = deals.filter((d) => d.stage === "signed").reduce((n, d) => n + dealValueFor(d, p.id), 0);
+  return signed || paymentTotals(p.payments).total;
 }
 
 /** Tiến độ của một việc theo số việc nhỏ đã xong */

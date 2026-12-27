@@ -1,4 +1,5 @@
 import "server-only";
+import { ITEM_STATUS, itemAmount } from "./deals";
 import { clientMoney } from "./clients";
 import { listAll } from "./db";
 import { demoReply } from "./demo-ai";
@@ -102,6 +103,7 @@ export async function buildContext(): Promise<string> {
       lines.push(
         `- ${d.code} [${DEAL_STAGE[d.stage]}] ${d.title} | khách hàng: ${clients.find((c) => c.id === d.clientId)?.name ?? "không rõ"}${d.value ? ` | giá trị: ${fmtMoney(d.value)}` : ""}${d.stage === "sent" && d.quoteDate ? ` | gửi ngày: ${fmtDate(d.quoteDate)}` : ""}`,
       );
+      for (const x of (d.items ?? []).slice(0, 15)) lines.push(`  - ${x.name}: ${fmtMoney(itemAmount(x))}, ${ITEM_STATUS[x.status].toLowerCase()}`);
     }
   }
   const expiring = documents.filter((d) => d.expiresAt && d.expiresAt <= addDays(today, DOC_REMIND_DAYS));

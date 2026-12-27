@@ -40,6 +40,8 @@ const STATUS_TONE: Record<ProjectStatus, "water" | "amber" | "leaf"> = {
   done: "leaf",
 };
 
+const CLOSE_CREATE = { tao: null, hopdong: null, hangmuc: null, mau: null, ten: null, khach: null, tien: null };
+
 export default function ProjectsView() {
   const { data: projects } = useSWR<Project[]>(KEY, fetcher, { refreshInterval: 20000 });
   const { data: tasks } = useSWR<Task[]>(TASKS, fetcher, { refreshInterval: 20000 });
@@ -55,7 +57,7 @@ export default function ProjectsView() {
     <>
       <ProjectList projects={projects} tasks={tasks} onOpen={setOpenId} onCreate={() => setCreating("1")} />
       {creating !== null && (
-        <CreateProject onClose={() => updateUrl({ tao: null, hopdong: null, ten: null, khach: null, tien: null })} />
+        <CreateProject onClose={() => updateUrl(CLOSE_CREATE)} />
       )}
     </>
   );
@@ -255,7 +257,7 @@ function CreateProject({ onClose }: { onClose: () => void }) {
   const dealId = params.get("hopdong");
   const { data: clients } = useSWR<Client[]>("/api/clients", fetcher);
   const empty = {
-    templateId: TEMPLATES[0].id,
+    templateId: dealId ? (params.get("mau") ?? TEMPLATES[0].id) : TEMPLATES[0].id,
     category: "Khác",
     name: dealId ? (params.get("ten") ?? "") : "",
     client: dealId ? (params.get("khach") ?? "") : "",
@@ -273,10 +275,10 @@ function CreateProject({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     setBusy(true);
     try {
-      const p = await api<Project>(KEY, { method: "POST", body: { ...f, dealId: dealId ?? undefined } });
+      const p = await api<Project>(KEY, { method: "POST", body: { ...f, dealId: dealId ?? undefined, dealItemId: params.get("hangmuc") ?? undefined } });
       toast(`Đã tạo dự án ${p.code}`);
       refresh(KEY, TASKS, "/api/deals");
-      update({ tao: null, hopdong: null, ten: null, khach: null, tien: null, mo: p.id });
+      update({ ...CLOSE_CREATE, mo: p.id });
     } catch (err) {
       toastError(err);
     } finally {

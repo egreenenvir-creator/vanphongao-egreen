@@ -10,14 +10,15 @@ import { Button, Chip, Drawer, Empty, Field, Loading, Modal, cx, inputBase, inpu
 import { useMe } from "../AppShell";
 import { STATUS_TONE as APPROVAL_TONE } from "./Approvals";
 import { shortMoney } from "./Overview";
+import { DealItems, ItemEditor, QuoteSteps, itemDrafts, toOpen, type ItemDraft } from "./DealItems";
 import { clientMoney, clientProjects, dealPaid } from "@/lib/clients";
+import { dealProjectIds, overApproved, signBlock } from "@/lib/deals";
 import {
   APPROVAL_STATUS,
   CLIENT_STATUS,
   DEAL_STAGE,
   DEAL_STAGE_ORDER,
   PROJECT_STATUS,
-  TASK_CATEGORIES,
   type Approval,
   type Client,
   type ClientStatus,
@@ -247,6 +248,12 @@ function DealBoard({ data, onOpen }: { data: Data; onOpen: (id: string) => void 
                       </span>
                       <span className="mt-2 flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold">{d.value ? shortMoney(d.value) : "Chưa có giá"}</span>
+                        {stage === "sent" && (d.items?.length ?? 0) > 1 && (
+                          <span className="text-[13px] text-ink-2">
+                            Chốt {d.items!.filter((x) => x.status === "accepted").length}/{d.items!.length} hạng mục
+                          </span>
+                        )}
+                        {stage === "signed" && toOpen(d, data.projects) > 0 && <Chip tone="amber">{toOpen(d, data.projects)} dự án chưa mở</Chip>}
                         {appr && stage !== "signed" && stage !== "lost" && (
                           <Chip tone={APPROVAL_TONE[appr.status]}>{APPROVAL_STATUS[appr.status]}</Chip>
                         )}
@@ -266,7 +273,7 @@ function DealBoard({ data, onOpen }: { data: Data; onOpen: (id: string) => void 
 
 /* ---------------- Chi tiết khách hàng ---------------- */
 
-function Block({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+export function Block({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -456,9 +463,24 @@ function DealDetail({ deal, data, onClose }: { deal: Deal; data: Data; onClose: 
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const client = data.clients.find((c) => c.id === deal.clientId);
+  const items = deal.items ?? [];
   const project = data.projects.find((p) => p.id === deal.projectId);
+  const running = dealProjectIds(deal).some((id) => data.projects.some((p) => p.id === id));
+  const block = signBlock(deal);
   const appr = data.approvals.find((a) => a.id === deal.approvalId);
   const paid = dealPaid(deal, data.projects);
+
+  async function save(body: Record<string, unknown>) {
+    setBusy("save");
+    try {
+      await api(`${DEALS}/${deal.id}`, { method: "PATCH", body });
+      await refresh(DEALS);
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function move(stage: DealStage) {
     setBusy(stage);
@@ -495,6 +517,7 @@ function DealDetail({ deal, data, onClose }: { deal: Deal; data: Data; onClose: 
     tien: String(deal.value ?? ""),
   });
   const approvalOpen = appr && appr.status !== "rejected";
+  const over = overApproved(deal, appr);
 
   return (
     <Drawer
@@ -527,7 +550,7 @@ function DealDetail({ deal, data, onClose }: { deal: Deal; data: Data; onClose: 
               <Button busy={busy === "lost"} onClick={() => move("lost")}>
                 Không thành
               </Button>
-              <Button variant="primary" busy={busy === "signed"} onClick={() => move("signed")}>
+              <Button variant="primary" busy={busy === "signed"} disabled={!!block} title={block ?? undefined} onClick={() => move("signed")}>
                 Đã ký hợp đồng
               </Button>
             </>
@@ -537,7 +560,12 @@ function DealDetail({ deal, data, onClose }: { deal: Deal; data: Data; onClose: 
               Mở lại
             </Button>
           )}
-          {deal.stage === "signed" && !project && (
+          {deal.stage === "signed" && !running && (
+            <Button busy={busy === "sent"} onClick={() => move("sent")}>
+              Mở lại báo giá
+            </Button>
+          )}
+          {deal.stage === "signed" && !items.length && !project && (
             <Link href={`/du-an?${params}`} className="btn btn-primary h-11 px-4 text-sm">
               Mở dự án
             </Link>
@@ -553,10 +581,21 @@ function DealDetail({ deal, data, onClose }: { deal: Deal; data: Data; onClose: 
           </div>
           {deal.stage === "signed" && !!deal.value && (
             <p className="mt-2 text-sm text-ink-2">
-              {project ? `Đã thu ${fmtMoney(paid) || "0 đ"}, còn ${fmtMoney(Math.max(0, deal.value - paid))}` : "Mở dự án để theo dõi các đợt thu tiền."}
+              {running ? `Đã thu ${fmtMoney(paid) || "0 đ"}, còn ${fmtMoney(Math.max(0, deal.value - paid))}` : "Mở dự án để theo dõi các đợt thu tiền."}
             </p>
           )}
         </div>
+
+        <QuoteSteps deal={deal} approval={appr} projects={data.projects} busy={!!busy} onSteps={(steps) => save({ steps })} />
+
+        <DealItems
+          deal={deal}
+          projects={data.projects}
+          clientName={client?.name ?? ""}
+          busy={!!busy}
+          onDecide={(decisions) => save({ decisions })}
+          onEdit={() => setEditing(true)}
+        />
 
         <Block title="Duyệt nội bộ">
           {appr ? (
@@ -567,7 +606,8 @@ function DealDetail({ deal, data, onClose }: { deal: Deal; data: Data; onClose: 
           ) : (
             <p className="text-sm text-muted">Chưa trình duyệt.</p>
           )}
-          {!approvalOpen && deal.stage !== "lost" && (
+          {over && <p className="mt-2 text-sm text-rust">Giá hiện cao hơn mức đã duyệt {fmtMoney(appr!.amount)}, nên trình duyệt lại.</p>}
+          {(!approvalOpen || over) && !!deal.value && (deal.stage === "draft" || deal.stage === "sent") && (
             <Link href={`/trinh-ky?${params}`} className="btn btn-secondary mt-2.5 h-11 px-4 text-sm">
               Trình {me.other.title} duyệt
             </Link>
@@ -724,32 +764,29 @@ function ClientForm({ client, onClose }: { client?: Client; onClose: () => void 
   );
 }
 
-const group = (v: string) => {
-  const d = v.replace(/\D/g, "");
-  return d ? new Intl.NumberFormat("vi-VN").format(Number(d)) : "";
-};
-
 function DealForm({ clients, clientId, deal, onClose }: { clients: Client[]; clientId: string; deal?: Deal; onClose: () => void }) {
   const update = useUrlUpdate();
   const [f, setF] = useState({
     clientId: clientId || clients[0]?.id || "",
     title: deal?.title ?? "",
-    category: deal?.category ?? (TASK_CATEGORIES[0] as string),
-    value: deal?.value ? group(String(deal.value)) : "",
     quoteDate: deal?.quoteDate ?? todayISO(),
     endDate: deal?.endDate ?? "",
     link: deal?.link ?? "",
     note: deal?.note ?? "",
   });
+  // Hợp đồng đã ký thì giữ nguyên hạng mục đã chốt với khách
+  const locked = deal?.stage === "signed";
+  const [items, setItems] = useState<ItemDraft[]>(() => itemDrafts(deal));
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
+      const body = locked ? f : { ...f, items };
       const saved = deal
-        ? await api<Deal>(`${DEALS}/${deal.id}`, { method: "PATCH", body: f })
-        : await api<Deal>(DEALS, { method: "POST", body: f });
+        ? await api<Deal>(`${DEALS}/${deal.id}`, { method: "PATCH", body })
+        : await api<Deal>(DEALS, { method: "POST", body });
       toast(deal ? "Đã lưu" : `Đã lập ${saved.code}`);
       refresh(DEALS);
       onClose();
@@ -785,26 +822,17 @@ function DealForm({ clients, clientId, deal, onClose }: { clients: Client[]; cli
             ))}
           </select>
         </Field>
-        <Field label="Nội dung">
+        <Field label="Tên báo giá">
           <input
             autoFocus
             className={inputCls}
             value={f.title}
             onChange={(e) => setF({ ...f, title: e.target.value })}
-            placeholder="Ví dụ: Hồ sơ giấy phép môi trường"
+            placeholder="Ví dụ: Gói hồ sơ môi trường nhà máy A"
           />
         </Field>
+        {!locked && <ItemEditor items={items} onChange={setItems} />}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Lĩnh vực">
-            <select className={inputCls} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
-              {TASK_CATEGORIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Giá trị (đồng)">
-            <input inputMode="numeric" className={inputCls} value={f.value} placeholder="0" onChange={(e) => setF({ ...f, value: group(e.target.value) })} />
-          </Field>
           <Field label="Ngày báo giá">
             <input type="date" className={inputCls} value={f.quoteDate} onChange={(e) => setF({ ...f, quoteDate: e.target.value })} />
           </Field>

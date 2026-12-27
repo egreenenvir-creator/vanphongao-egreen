@@ -1,5 +1,6 @@
 import "server-only";
 import { calcDefaults } from "./calc";
+import { itemsValue } from "./deals";
 import { TEMPLATES, checklistProgress, stepNote } from "./projects";
 import { isDemo } from "./demo-mode";
 import { quoteSheet } from "./sheet";
@@ -13,6 +14,7 @@ import type {
   Client,
   CostKind,
   Deal,
+  DealItem,
   Message,
   OfficeDoc,
   Payment,
@@ -140,7 +142,7 @@ function build(today: string) {
     budget: 150_000_000,
     costs: [["Lấy mẫu, phân tích hiện trạng", "phan_tich", 46_000_000, -38], ["Thuê tư vấn phản biện", "thue_ngoai", 32_000_000, -20], ["Đi lại, in ấn hồ sơ", "di_lai", 9_500_000, -9]],
     checklist: ["+In và đóng quyển hồ sơ", "+Nộp phí thẩm định", "Nộp hồ sơ trực tuyến", "Nhận phiếu tiếp nhận"] });
-  project({ id: "da2", template: "htxl", name: "Hệ thống xử lý nước thải 50 m³/ngày", client: "kh2", start: -75, due: 110, done: 8, manager: PGD, next: -3,
+  project({ id: "da2", template: "htxl", name: "Hệ thống xử lý nước thải 50 m³/ngày", client: "kh2", start: -58, due: 110, done: 5, manager: PGD, next: -3,
     payments: [["Tạm ứng", 420_000_000, -45, true], ["Giao thiết bị", 560_000_000, 12, false], ["Nghiệm thu", 350_000_000, 111, false]],
     budget: 980_000_000,
     costs: [["Khảo sát, thiết kế", "nhan_cong", 65_000_000, -40], ["Vật liệu xây dựng bể", "vat_tu", 185_000_000, -18], ["Đặt cọc máy thổi khí, bơm", "vat_tu", 120_000_000, -4]],
@@ -167,16 +169,34 @@ function build(today: string) {
 
   const deal = (d: Partial<Deal> & Pick<Deal, "id" | "clientId" | "title" | "category" | "stage">, n: number): Deal => ({
     code: `HD-${year}-00${n}`, note: "", creatorId: PGD, ...past(-10 * n), ...d,
+    value: itemsValue(d.items ?? [], d.stage),
   });
+  const item = (id: string, name: string, templateId: string | undefined, [qty, unit]: [number, string], price: number, status: DealItem["status"], projectId?: string): DealItem => ({
+    id, name, templateId, qty, unit, price, status, projectId,
+  });
+  const ALL_STEPS = ["yeu-cau", "khao-sat", "soan", "tam-ung"];
   const deals: Deal[] = [
-    deal({ id: "hd1", clientId: "kh1", title: "Hồ sơ giấy phép môi trường", category: "Hồ sơ pháp lý môi trường", stage: "signed", value: 240_000_000, quoteDate: day(-75), signedAt: day(-63), endDate: day(54), projectId: "da1" }, 1),
-    deal({ id: "hd2", clientId: "kh2", title: "Thiết kế, thi công hệ thống nước thải 50 m³/ngày", category: "Thiết kế & thi công", stage: "signed", value: 1_330_000_000, quoteDate: day(-80), signedAt: day(-61), endDate: day(111), projectId: "da2" }, 2),
-    deal({ id: "hd3", clientId: "kh3", title: "Quan trắc môi trường định kỳ", category: "Quan trắc môi trường", stage: "signed", value: 48_000_000, quoteDate: day(-30), signedAt: day(-21), endDate: day(22), projectId: "da3" }, 3),
-    deal({ id: "hd4", clientId: "kh4", title: "Đăng ký môi trường cho khách sạn", category: "Hồ sơ pháp lý môi trường", stage: "sent", value: 35_000_000, quoteDate: day(-7) }, 4),
-    deal({ id: "hd5", clientId: "kh5", title: "Hệ thống xử lý khí thải hàn", category: "Thiết kế & thi công", stage: "sent", value: 420_000_000, quoteDate: day(-3), approvalId: "tk3" }, 5),
-    deal({ id: "hd6", clientId: "kh3", title: "Cung cấp hoá chất xử lý nước thải", category: "Vận hành & bàn giao", stage: "draft", value: 86_000_000, approvalId: "tk1" }, 6),
-    deal({ id: "hd7", clientId: "kh1", title: "Vận hành hệ thống nước thải trọn gói năm", category: "Vận hành & bàn giao", stage: "draft", value: 180_000_000 }, 7),
-    deal({ id: "hd8", clientId: "kh2", title: "Cải tạo hệ thống thoát nước mưa", category: "Thiết kế & thi công", stage: "lost", value: 150_000_000, quoteDate: day(-40), note: "Khách chọn làm sau." }, 8),
+    deal({ id: "hd1", clientId: "kh1", title: "Hồ sơ giấy phép môi trường", category: "Hồ sơ pháp lý môi trường", stage: "signed", quoteDate: day(-75), signedAt: day(-63), endDate: day(54), steps: ALL_STEPS, items: [
+      item("hm11", "Hồ sơ giấy phép môi trường nhà máy bao bì", "gpmt", [1, "bộ"], 240_000_000, "accepted", "da1"),
+      item("hm12", "Quan trắc môi trường năm đầu", "quan-trac", [4, "kỳ"], 12_000_000, "accepted"),
+      item("hm13", "Cải tạo kho chất thải nguy hại", "htxl", [1, "gói"], 95_000_000, "declined"),
+    ] }, 1),
+    deal({ id: "hd2", clientId: "kh2", title: "Thiết kế, thi công hệ thống nước thải 50 m³/ngày", category: "Thiết kế & thi công", stage: "signed", quoteDate: day(-80), signedAt: day(-61), endDate: day(111), steps: ALL_STEPS, items: [item("hm21", "Hệ thống xử lý nước thải 50 m³/ngày", "htxl", [1, "hệ"], 1_330_000_000, "accepted", "da2")] }, 2),
+    deal({ id: "hd3", clientId: "kh3", title: "Quan trắc môi trường định kỳ", category: "Quan trắc môi trường", stage: "signed", quoteDate: day(-30), signedAt: day(-21), endDate: day(22), steps: ALL_STEPS, items: [item("hm31", "Quan trắc môi trường định kỳ", "quan-trac", [1, "kỳ"], 48_000_000, "accepted", "da3")] }, 3),
+    deal({ id: "hd4", clientId: "kh4", title: "Đăng ký môi trường cho khách sạn", category: "Hồ sơ pháp lý môi trường", stage: "sent", quoteDate: day(-7), steps: ["yeu-cau"], items: [item("hm41", "Đăng ký môi trường", "dkmt", [1, "bộ"], 35_000_000, "pending")] }, 4),
+    deal({ id: "hd5", clientId: "kh5", title: "Gói xử lý khí thải hàn và hồ sơ môi trường", category: "Thiết kế & thi công", stage: "sent", quoteDate: day(-3), approvalId: "tk3", steps: ["yeu-cau", "khao-sat"], items: [
+      item("hm51", "Hệ thống xử lý khí thải hàn", "htxl", [1, "hệ"], 320_000_000, "accepted"),
+      item("hm52", "Đăng ký môi trường", "dkmt", [1, "bộ"], 35_000_000, "accepted"),
+      item("hm53", "Quan trắc khí thải", "quan-trac", [2, "kỳ"], 12_500_000, "pending"),
+      item("hm54", "Vận hành thuê sau bàn giao", undefined, [4, "tháng"], 10_000_000, "pending"),
+      item("hm55", "Bảo trì trọn gói năm đầu", undefined, [1, "năm"], 60_000_000, "declined"),
+    ] }, 5),
+    deal({ id: "hd6", clientId: "kh3", title: "Cung cấp hoá chất xử lý nước thải", category: "Vận hành & bàn giao", stage: "draft", approvalId: "tk1", steps: ["yeu-cau"], items: [
+      item("hm61", "Hoá chất keo tụ PAC", undefined, [4000, "kg"], 14_000, "pending"),
+      item("hm62", "Polymer", undefined, [300, "kg"], 100_000, "pending"),
+    ] }, 6),
+    deal({ id: "hd7", clientId: "kh1", title: "Vận hành hệ thống nước thải trọn gói năm", category: "Vận hành & bàn giao", stage: "draft", steps: ["yeu-cau"], items: [item("hm71", "Vận hành hệ thống nước thải", undefined, [12, "tháng"], 15_000_000, "pending")] }, 7),
+    deal({ id: "hd8", clientId: "kh2", title: "Cải tạo hệ thống thoát nước mưa", category: "Thiết kế & thi công", stage: "lost", quoteDate: day(-40), items: [item("hm81", "Cải tạo hệ thống thoát nước mưa", "htxl", [1, "gói"], 150_000_000, "declined")], note: "Khách chọn làm sau." }, 8),
   ];
 
   const approval = (a: Partial<Approval> & Pick<Approval, "id" | "type" | "title" | "submitterId">, n: number, ago: number): Approval => ({
@@ -253,7 +273,7 @@ function build(today: string) {
 }
 
 /** Tăng số phiên bản khi đổi dữ liệu mẫu, để bản demo đang chạy nạp lại ngay */
-const stamp = (today: string) => `${today}.4`;
+const stamp = (today: string) => `${today}.5`;
 
 export async function resetDemoData(): Promise<void> {
   if (!isDemo()) throw new Error("Chỉ đặt lại dữ liệu trên bản demo.");

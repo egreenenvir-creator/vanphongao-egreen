@@ -2,7 +2,9 @@ import "server-only";
 import { oneOf, optText, safeLink, text } from "./api";
 import { getOne, newId } from "./db";
 import { isISODate } from "./time";
-import { CALC_KINDS } from "./calc";
+import { CALC_KINDS, parseNum } from "./calc";
+import { ITEM_STATUS, QUOTE_STEPS, dealProjectIds, itemAmount, itemsValue, signBlock } from "./deals";
+import { TEMPLATES } from "./projects";
 import {
   CLIENT_STATUS,
   DEAL_STAGE,
@@ -12,6 +14,7 @@ import {
   type Client,
   type Contact,
   type Deal,
+  type DealItem,
   type OfficeDoc,
   type Project,
 } from "./types";
@@ -54,6 +57,41 @@ export function applyClient(c: Client, b: Body): string | null {
   return null;
 }
 
+/** Giữ câu trả lời của khách theo từng hạng mục; đổi giá thì phải hỏi lại khách */
+function parseItems(v: unknown, current: DealItem[] = []): DealItem[] | string {
+  const known = new Map(current.map((x) => [x.id, x]));
+  const out: DealItem[] = [];
+  for (const r of (Array.isArray(v) ? v.slice(0, 100) : []) as Body[]) {
+    const name = text(r?.name, 200);
+    if (!name) {
+      if (parseAmount(r?.price)) return "Nhập tên cho từng hạng mục.";
+      continue;
+    }
+    const qty = typeof r.qty === "number" ? r.qty : parseNum(text(r.qty, 20) || "1");
+    if (!Number.isFinite(qty) || qty <= 0 || qty > 1e7) return `Số lượng của "${name}" chưa đúng.`;
+    const old = typeof r.id === "string" ? known.get(r.id) : undefined;
+    if (old) known.delete(old.id);
+    const next: DealItem = {
+      id: old?.id ?? newId(),
+      name,
+      templateId: TEMPLATES.find((t) => t.id === r.templateId)?.id,
+      unit: optText(r.unit, 30),
+      qty,
+      price: parseAmount(r.price) ?? 0,
+      status: "pending",
+      projectId: old?.projectId,
+    };
+    if (old && itemAmount(old) === itemAmount(next)) next.status = old.status;
+    out.push(next);
+  }
+  return out;
+}
+
+async function hasProject(d: Deal): Promise<boolean> {
+  for (const id of dealProjectIds(d)) if (await getOne<Project>("projects", id)) return true;
+  return false;
+}
+
 export async function applyDeal(d: Deal, b: Body, today: string): Promise<string | null> {
   if ("title" in b) d.title = text(b.title, 200);
   if (!d.title) return "Nhập tên báo giá hoặc hợp đồng.";
@@ -73,12 +111,40 @@ export async function applyDeal(d: Deal, b: Body, today: string): Promise<string
     if (text(b.link) && !safeLink(b.link)) return LINK_ERROR;
     d.link = safeLink(b.link);
   }
+  if ("items" in b) {
+    if (d.stage === "signed") return "Hợp đồng đã ký nên không sửa hạng mục được. Mở lại báo giá trước.";
+    const items = parseItems(b.items, d.items);
+    if (typeof items === "string") return items;
+    d.items = items;
+    if (!items.length) d.value = undefined;
+    // Lĩnh vực của báo giá lấy theo hạng mục đầu tiên có quy trình
+    d.category = TEMPLATES.find((t) => t.id === items.find((x) => x.templateId)?.templateId)?.category ?? d.category;
+  }
+  if (b.decisions && typeof b.decisions === "object") {
+    if (d.stage !== "sent") return "Chỉ ghi khách chốt hạng mục khi báo giá đã gửi và chưa ký.";
+    const decided = b.decisions as Body;
+    d.items = d.items?.map((x) => {
+      const status = Object.hasOwn(decided, x.id) ? decided[x.id] : undefined;
+      return oneOf(status, ITEM_STATUS) ? { ...x, status } : x;
+    });
+  }
+  if (Array.isArray(b.steps)) {
+    const sent = b.steps;
+    d.steps = QUOTE_STEPS.filter((s) => s.manual && sent.includes(s.id)).map((s) => s.id);
+  }
   if (oneOf(b.stage, DEAL_STAGE)) {
+    if (b.stage === "sent" && !d.items?.length && !d.value) return "Thêm ít nhất một hạng mục trước khi gửi khách.";
+    if (b.stage === "signed") {
+      const block = signBlock(d);
+      if (block) return block;
+    }
+    if (d.stage === "signed" && b.stage !== "signed" && (await hasProject(d))) return "Hợp đồng đã có dự án nên không mở lại báo giá được.";
     d.stage = b.stage;
     if (d.stage === "sent") d.quoteDate ??= today;
     if (d.stage === "signed") d.signedAt ??= today;
     else d.signedAt = undefined;
   }
+  if (d.items?.length) d.value = itemsValue(d.items, d.stage);
   return null;
 }
 

@@ -229,6 +229,21 @@ export const DEAL_STAGE: Record<DealStage, string> = {
 };
 export const DEAL_STAGE_ORDER: DealStage[] = ["draft", "sent", "signed", "lost"];
 
+export type DealItemStatus = "pending" | "accepted" | "declined";
+
+/** Một hạng mục trong báo giá; khách chốt hoặc bỏ từng hạng mục */
+export interface DealItem {
+  id: string;
+  name: string;
+  /** Quy trình chuyên môn sẽ dùng khi mở dự án */
+  templateId?: string;
+  unit?: string;
+  qty: number;
+  price: number;
+  status: DealItemStatus;
+  projectId?: string;
+}
+
 /** Một báo giá, khi khách đồng ý thì chuyển thành hợp đồng */
 export interface Deal {
   id: string;
@@ -237,7 +252,11 @@ export interface Deal {
   title: string;
   category: string;
   stage: DealStage;
+  /** Có hạng mục thì app tự cộng từ hạng mục */
   value?: number;
+  items?: DealItem[];
+  /** Các bước đánh dấu tay đã xong, xem QUOTE_STEPS */
+  steps?: string[];
   quoteDate?: string;
   signedAt?: string;
   endDate?: string;
