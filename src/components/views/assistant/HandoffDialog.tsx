@@ -4,11 +4,10 @@ import { useState, type MouseEvent } from "react";
 import useSWR from "swr";
 import { fetcher, toast } from "../../client";
 import { Loading, Modal, cx } from "../../ui";
+import { EGREEN_PAGE, openBeside } from "./claudeWindow";
 
 type Context = { instructions: string; sections: { key: string; label: string; text: string }[] };
 
-/** Trang trò chuyện Egreen trên claude.ai: Claude trả lời bằng tài khoản của người đang mở. Trang chỉ chủ tài khoản mở được. */
-const EGREEN_PAGE = "https://claude.ai/artifact/Pjg17Va1aDHEoufJfNWdJq";
 const CLAUDE_URL = "https://claude.ai/new";
 const PICK_KEY = "vps-tro-ly-gui-kem";
 
@@ -75,7 +74,7 @@ export default function HandoffDialog({
   }
 
   /** Hai nút cùng chép nội dung rồi mở thẻ mới, chỉ khác nơi đến */
-  const link = (done: string) => ({
+  const link = (done: string, open?: (e: MouseEvent) => void) => ({
     target: "_blank",
     rel: "noopener noreferrer",
     "aria-disabled": !data,
@@ -86,6 +85,7 @@ export default function HandoffDialog({
         toast("Trình duyệt không cho chép tự động. Bôi đen phần xem trước để chép.", "error");
         return;
       }
+      open?.(e);
       toast(done);
       onSent();
       onClose();
@@ -102,13 +102,13 @@ export default function HandoffDialog({
           <a href={CLAUDE_URL} {...link("Đã chép. Dán vào ô chat của Claude rồi gửi.")} className={cx("btn btn-secondary min-h-11 px-4 text-[15px]", !data && "opacity-50")}>
             Dùng claude.ai thường
           </a>
-          <a href={EGREEN_PAGE} {...link("Đã chép. Dán vào trang Trợ lý Egreen là Claude trả lời ngay.")} className={cx("btn btn-primary min-h-11 px-5 text-[15px]", !data && "opacity-50")}>
+          <a href={EGREEN_PAGE} {...link("Đã chép. Dán vào trang Trợ lý Egreen là Claude trả lời ngay.", openBeside)} className={cx("btn btn-primary min-h-11 px-5 text-[15px]", !data && "opacity-50")}>
             Chép và mở Claude
           </a>
         </>
       }
     >
-      <p className="text-[15px]">Bấm <strong>Chép và mở Claude</strong>, rồi dán vào trang vừa mở (Ctrl+V, trên điện thoại thì nhấn giữ ô chat rồi chọn Dán). Claude trả lời ngay ở đó và bạn nhắn tiếp được.</p>
+      <p className="text-[15px]">Bấm <strong>Chép và mở Claude</strong>, bấm vào ô chat ở cửa sổ vừa mở rồi dán (Ctrl+V, trên điện thoại thì nhấn giữ rồi chọn Dán). Claude trả lời ngay ở đó và bạn nhắn tiếp được.</p>
 
       {error && <p className="mt-4 rounded-xl bg-rust-bg px-4 py-3 text-sm">Không tải được dữ liệu văn phòng. Đóng rồi thử lại.</p>}
       {!data && !error && (

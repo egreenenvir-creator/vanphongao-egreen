@@ -259,7 +259,7 @@ addEventListener('paste',e=>{
 });
 $('chips').append(...CHIPS.map(([n,q])=>el('button',{type:'button',textContent:n,onclick(){$('box').value=q;grow();$('box').focus()}})));
 const h=new Date().getHours();$('hi').textContent=(h<11?'Chào buổi sáng':h<13?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối')+', cần em giúp gì?';
-const boot=s=>{if(s?.draft){$('box').value=s.draft}draw();grow();if(window.claude?.use)connect().catch(e=>{console.error(e);draw()});else{canAsk=false;add(disk.get('egreen-chat'))}};
+const boot=s=>{if(s?.draft){$('box').value=s.draft}draw();grow();if(matchMedia('(hover:hover)').matches)$('box').focus();if(window.claude?.use)connect().catch(e=>{console.error(e);draw()});else{canAsk=false;add(disk.get('egreen-chat'))}};
 window.claude?.hot?.snapshot?.(()=>({draft:$('box').value}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
