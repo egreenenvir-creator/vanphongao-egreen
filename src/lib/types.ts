@@ -565,3 +565,10 @@ export interface Calc {
   createdAt: string;
   updatedAt: string;
 }
+
+/** Một tài khoản Claude được phép đọc dữ liệu văn phòng */
+export interface ClaudeConnection {
+  id: string;
+  createdAt: string;
+  usedAt: string;
+}

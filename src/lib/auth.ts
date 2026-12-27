@@ -90,7 +90,7 @@ export async function clearLoginFails(uid: UserId): Promise<void> {
 
 /* ---------- Phiên đăng nhập (cookie ký HMAC) ---------- */
 
-async function secret(): Promise<string> {
+export async function secret(): Promise<string> {
   // Khoá riêng cho bản demo, để phiên demo không dùng được trên bản chính
   if (process.env.SESSION_SECRET) return (isDemo() ? "demo:" : "") + process.env.SESSION_SECRET;
   const store = kv();
@@ -102,7 +102,7 @@ async function secret(): Promise<string> {
   return s;
 }
 
-function sign(payload: string, key: string): string {
+export function sign(payload: string, key: string): string {
   return createHmac("sha256", key).update(payload).digest("base64url");
 }
 

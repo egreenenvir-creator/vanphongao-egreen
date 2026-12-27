@@ -3,13 +3,9 @@
 import { useState } from "react";
 import { IconEdit, IconPlus, IconSearch, IconTrash, IconX } from "../../icons";
 import { Loading, cx } from "../../ui";
+import { plain } from "@/lib/plain";
 import { addDays, dayOf, todayISO } from "@/lib/time";
 import type { AiChat } from "@/lib/types";
-
-/** Bỏ dấu tiếng Việt để gõ không dấu vẫn tìm được */
-function plain(s: string) {
-  return s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d");
-}
 
 function groupByTime(chats: AiChat[]): { label: string; items: AiChat[] }[] {
   const today = todayISO();

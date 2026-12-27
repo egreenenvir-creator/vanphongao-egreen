@@ -8,7 +8,8 @@ import { LogoFull, LogoMark } from "../Logo";
 import { Avatar, Button, cx, inputCls } from "../ui";
 import { PEOPLE, USER_IDS, type UserId } from "@/lib/types";
 
-export default function LoginView({ demo }: { demo: boolean }) {
+/** stay: đăng nhập xong ở lại trang đang mở, dùng khi trang khác hiện phần đăng nhập này */
+export default function LoginView({ demo, stay }: { demo: boolean; stay?: boolean }) {
   use(browser("Trang đăng nhập chỉ hiển thị trên trình duyệt."));
   const router = useRouter();
   const [who, setWho] = useState<UserId | null>(null);
@@ -26,7 +27,7 @@ export default function LoginView({ demo }: { demo: boolean }) {
     setError("");
     try {
       await api("/api/auth/login", { method: "POST", body: { userId: who, password } });
-      router.replace("/");
+      if (!stay) router.replace("/");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không đăng nhập được.");

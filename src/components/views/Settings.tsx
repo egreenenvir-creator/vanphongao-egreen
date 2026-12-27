@@ -6,6 +6,7 @@ import { mutate } from "swr";
 import { useMe } from "../AppShell";
 import { api, toast, toastError } from "../client";
 import { IconDownload, IconLogout } from "../icons";
+import ClaudeAccess from "./ClaudeAccess";
 import TelegramDemo from "./TelegramDemo";
 import { Avatar, Button, Chip, Field, inputCls } from "../ui";
 
@@ -162,6 +163,7 @@ export default function SettingsView() {
         </Button>
       </section>
 
+      <ClaudeAccess demo={me.flags.demo} />
       {me.flags.demo && <TelegramDemo />}
     </div>
   );

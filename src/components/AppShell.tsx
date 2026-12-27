@@ -31,6 +31,7 @@ import { Avatar, Toaster, cx } from "./ui";
 import type { Approval, Calc, Client, MeResponse, OfficeDoc, Project, SummaryResponse, Task } from "@/lib/types";
 import { CALC_KINDS } from "@/lib/calc";
 import { PEOPLE } from "@/lib/types";
+import { plain } from "@/lib/plain";
 import { relativeTime } from "@/lib/time";
 
 const MeContext = createContext<MeResponse | null>(null);
@@ -460,15 +461,6 @@ function useOutsideClose(ref: RefObject<HTMLElement | null>, open: boolean, clos
 }
 
 /* ---------------- Tìm nhanh việc, dự án, hồ sơ trình ký ---------------- */
-
-/** Bỏ dấu tiếng Việt để gõ không dấu vẫn tìm được */
-function plain(s: string) {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replaceAll("đ", "d");
-}
 
 function Search({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();

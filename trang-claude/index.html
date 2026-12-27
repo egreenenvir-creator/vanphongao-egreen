@@ -135,16 +135,21 @@ const disk={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return n
 
 /* Khối chữ chép từ trang Trợ lý AI của Văn phòng số bắt đầu bằng HEAD, câu hỏi nằm sau ASK */
 const HEAD='[Văn phòng số Egreen]', ASK='\n\n# Câu hỏi của người dùng\n';
-const BASE='Bạn là Trợ lý AI của Công ty Egreen, hoạt động trong lĩnh vực môi trường: hồ sơ pháp lý môi trường, quan trắc, thiết kế và thi công hệ thống xử lý nước thải, khí thải, cung cấp hoá chất xử lý. Luôn trả lời bằng tiếng Việt, xưng "em", gọi người dùng là "anh/chị". Ngắn gọn, đi thẳng vào việc. Văn bản hành chính trình bày theo thể thức Nghị định 30/2020/NĐ-CP khi phù hợp. Với quy định pháp luật, nêu tên văn bản và khuyên kiểm tra lại bản hiện hành. Không bịa số liệu, tên khách hàng hay ngày tháng; thiếu thông tin thì hỏi lại. Bạn chưa có dữ liệu văn phòng; nếu câu hỏi cần dữ liệu đó, nhắc người dùng chép dữ liệu từ trang Trợ lý AI của Văn phòng số.';
+const BASE='Bạn là Trợ lý AI của Công ty Egreen, hoạt động trong lĩnh vực môi trường: hồ sơ pháp lý môi trường, quan trắc, thiết kế và thi công hệ thống xử lý nước thải, khí thải, cung cấp hoá chất xử lý. Luôn trả lời bằng tiếng Việt, xưng "em", gọi người dùng là "anh/chị". Ngắn gọn, đi thẳng vào việc. Văn bản hành chính trình bày theo thể thức Nghị định 30/2020/NĐ-CP khi phù hợp. Với quy định pháp luật, nêu tên văn bản và khuyên kiểm tra lại bản hiện hành. Không bịa số liệu, tên khách hàng hay ngày tháng; thiếu thông tin thì hỏi lại.';
+const NODATA=' Bạn chưa có dữ liệu văn phòng; nếu câu hỏi cần dữ liệu đó, nhắc người dùng nối Văn phòng số: mở app, vào Cài đặt, phần Kết nối với Claude.';
+const LIVE=' Bên dưới là dữ liệu mới nhất vừa đọc từ Văn phòng số. Chỉ dựa vào dữ liệu này khi nói về công việc, hồ sơ, lịch. Bạn không tự sửa hay duyệt gì trong hệ thống; khi cần, chỉ người dùng mở mục tương ứng trong app.';
+/* Tên connector người dùng đặt khi nối Văn phòng số vào Claude */
+const APP='Egreen';
 const CHIPS=[['Tóm tắt ngày làm việc','Tóm tắt công việc hôm nay: việc quá hạn, sắp đến hạn, lịch trong ngày. Gợi ý thứ tự ưu tiên.'],['Email nhắc thanh toán','Soạn email lịch sự nhắc khách hàng thanh toán đợt 2 hợp đồng thi công hệ thống xử lý nước thải. Để trống tên khách, số hợp đồng, số tiền.'],['Soạn công văn','Soạn công văn gửi Sở Nông nghiệp và Môi trường xin gia hạn thời gian nộp báo cáo công tác bảo vệ môi trường cho khách hàng. Để trống các chỗ cần điền.'],['Chương trình họp giao ban','Lập chương trình họp giao ban tuần cho Ban giám đốc trong 45 phút.']];
 
-let chats=[], cur=null, busy=null, office=disk.get('egreen-vp'), store=null, sample=null, canAsk=true, editing=null, follow=true;
+let chats=[], cur=null, busy=null, office=disk.get('egreen-vp'), store=null, sample=null, canAsk=true, editing=null, follow=true, mcp=null, live=null, off='';
 
 /* ---- Lưu trữ: vùng riêng của từng người; không có thì lưu trong trình duyệt ---- */
 const local={put(){disk.set('egreen-chat',chats)},del(){disk.set('egreen-chat',chats)}};
 const save=async c=>{c.at=Date.now();chats.sort((a,b)=>b.at-a.at);try{await (store??local).put(c)}catch(e){console.error(e);say('Chưa lưu được cuộc trò chuyện này. Câu trả lời vẫn hiện trên trang.')}};
 const add=list=>{for(const c of list??[])if(c?.id&&!chats.some(x=>x.id===c.id))chats.push(c);chats.sort((a,b)=>b.at-a.at);draw()};
 async function connect(){
+  claude.use('mcp').then(m=>{mcp=m;draw()}).catch(()=>{});
   sample=await claude.use('sample');canAsk=!!sample;bar();
   const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   const id=db&&user?await user.id().catch(()=>null):null;
@@ -161,7 +166,7 @@ async function connect(){
 const say=t=>{$('src').textContent=t;clearTimeout(say.t);say.t=setTimeout(bar,6000)};
 function bar(){
   const on=busy&&busy.chat===cur;
-  $('src').textContent=!canAsk?'Đăng nhập Claude để dùng trang này':office?'Có dữ liệu văn phòng, chép lúc '+office.when:'Chưa có dữ liệu văn phòng';
+  $('src').textContent=!canAsk?'Đăng nhập Claude để dùng trang này':live?'Đã nối Văn phòng số, đọc lúc '+live.when:office?'Có dữ liệu văn phòng, chép lúc '+office.when:'Chưa có dữ liệu văn phòng';
   $('go').replaceChildren(icon(on?'stop':'up'));$('go').ariaLabel=on?'Dừng trả lời':'Gửi';
   $('go').disabled=on?false:!canAsk||!!busy||!$('box').value.trim();
 }
@@ -186,8 +191,9 @@ function side(){
   }
   if(!hit.length)out.push(el('p',{textContent:q?'Không tìm thấy cuộc nào':'Chưa có cuộc trò chuyện nào'}));
   $('list').replaceChildren(...out);if(field){field.focus();field.select()}
-  $('office').replaceChildren(...office?[el('b',{textContent:'Dữ liệu văn phòng'}),'Chép lúc '+office.when+'. ',el('button',{textContent:'Bỏ dữ liệu',onclick(){office=null;disk.set('egreen-vp',null);draw()}})]
-    :[el('b',{textContent:'Chưa có dữ liệu văn phòng'}),'Ở trang Trợ lý AI của Văn phòng số, bấm Chép và mở Claude, rồi dán vào đây.']);
+  if(live)$('office').replaceChildren(el('b',{textContent:'Đã nối Văn phòng số'}),'Đọc lúc '+live.when+'. Mỗi câu hỏi đều lấy số liệu mới nhất.');
+  else $('office').replaceChildren(...office?[el('b',{textContent:'Dữ liệu văn phòng'}),'Chép lúc '+office.when+'. ',el('button',{textContent:'Bỏ dữ liệu',onclick(){office=null;disk.set('egreen-vp',null);draw()}})]
+    :[el('b',{textContent:off?'Chưa nối được Văn phòng số':'Văn phòng số'}),off||'Hỏi về công việc, dự án, lịch: Claude tự đọc từ Văn phòng số.',...off&&mcp?[' ',el('button',{textContent:'Nối lại',onclick:relink})]:[]]);
 }
 function rich(text){
   const box=el('div');
@@ -215,6 +221,23 @@ function draw(){side();talk();bar()}
 function open(c){cur=c;follow=true;$('app').classList.remove('open');draw()}
 async function remove(c){if(busy?.chat===c)busy.stop.abort();c.gone=1;chats=chats.filter(x=>x!==c);if(cur===c)cur=null;draw();try{await (store??local).del(c)}catch(e){console.error(e);say('Chưa xoá được trên máy chủ, thử lại sau.')}}
 
+/* ---- Đọc Văn phòng số qua connector của người đang xem ---- */
+const clock=()=>{const d=new Date(),two=n=>String(n).padStart(2,'0');return two(d.getHours())+':'+two(d.getMinutes())+' '+two(d.getDate())+'/'+two(d.getMonth()+1)};
+const HOW='Trong Văn phòng số, mở Cài đặt, phần Kết nối với Claude, làm theo 4 bước. Tên connector phải là Egreen.';
+const LOST={server_not_connected:HOW,server_not_found:HOW,needs_reauth:'Kết nối đã hết hạn. Mở mục Connectors trong Claude, bấm Connect ở Egreen.',selection_required:'Có nhiều connector tên Egreen. Vào mục Connectors trong Claude, giữ lại một cái.',
+  not_in_manifest:'Bạn chưa cho trang này đọc Văn phòng số.',not_granted:'Bạn chưa cho trang này đọc Văn phòng số.',approval_required:'Bạn chưa cho trang này đọc Văn phòng số.',consent_required:'Bạn chưa cho trang này đọc Văn phòng số.',blocked_by_policy:'Công cụ đọc của Egreen đang bị tắt trong mục Connectors.'};
+const words=r=>typeof r.payload==='string'?r.payload:(r.content??[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+async function readApp(signal){
+  if(!mcp||off&&off!==BUSY)return;
+  try{const text=words(await mcp.callTool(APP,'doc_van_phong',{},{signal}));live={text,when:clock()};off=''}
+  catch(e){if(signal.aborted)return;console.error(e);live=null;off=LOST[e?.code]??BUSY}
+}
+const BUSY='Văn phòng số chưa trả lời, câu sau sẽ thử lại.';
+async function relink(){off='';$('office').replaceChildren('Đang nối…');await readApp(new AbortController().signal);draw()}
+const LOOK={name:'tra_cuu',description:'Tìm trong Văn phòng số theo từ khoá (tên khách, mã hoặc tên dự án, số văn bản) và trả về chi tiết: người liên hệ, hạng mục báo giá, đợt thanh toán, chi phí, việc đã xong, tài liệu. Dùng khi dữ liệu đã có trong tin nhắn đầu chưa đủ.',
+  inputSchema:{type:'object',properties:{tu_khoa:{type:'string'}},required:['tu_khoa']},
+  async execute(i,c){try{return words(await mcp.callTool(APP,'tra_cuu',{tu_khoa:String(i.tu_khoa??'').slice(0,200)},{signal:c.signal}))}catch(e){throw Error('Không tra cứu được: '+(e?.code??''))}}};
+
 /* ---- Hỏi Claude ---- */
 const WHY={not_granted:'Trang chưa được phép hỏi Claude. Bấm Thử lại rồi chọn cho phép.',rate_limited:'Tài khoản Claude đã hết lượt dùng lúc này. Đợi một lúc rồi thử lại.'};
 async function ask(q){
@@ -225,11 +248,16 @@ async function ask(q){
   busy={chat,stop,view};follow=true;draw();
   const now=new Date().toLocaleString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   let past=chat.msgs.filter(m=>m.text).slice(-21);while(!past[0].me)past.shift();
-  const input=[{role:'user',content:(office?.text??BASE)+'\n\nBây giờ là '+now+'. Hãy đọc kỹ rồi trả lời các tin nhắn tiếp theo.'},{role:'assistant',content:'Dạ, em đã đọc.'},...past.map(m=>({role:m.me?'user':'assistant',content:m.text}))];
+  if(mcp&&!off)view.firstChild.textContent='Đang đọc Văn phòng số';
+  await readApp(stop.signal);side();view.firstChild.textContent='Đang suy nghĩ';
+  const data=live?BASE+LIVE+'\n\n# Dữ liệu văn phòng\n'+live.text:office?.text??BASE+NODATA;
+  const input=[{role:'user',content:data+'\n\nBây giờ là '+now+'. Hãy đọc kỹ rồi trả lời các tin nhắn tiếp theo.'},{role:'assistant',content:'Dạ, em đã đọc.'},...past.map(m=>({role:m.me?'user':'assistant',content:m.text}))];
   let text='',out,due=0;
   try{
+    if(stop.signal.aborted)throw {code:'cancelled'};
     sample??=await claude.use('sample');if(!sample)throw {code:'not_granted'};
-    const r=await sample(input,{cache:false,modelTier:'default',signal:stop.signal,onText(t){text=t.text;due||=requestAnimationFrame(()=>{due=0;if(text&&busy?.view===view){view.replaceChildren(rich(text));if(follow&&cur===chat)$('scroll').scrollTop=$('scroll').scrollHeight}})}});
+    const canLook=live&&(await sample.limits().catch(()=>null))?.tools;
+    const r=await sample(input,{cache:false,...canLook?{tools:[LOOK]}:{},modelTier:'default',signal:stop.signal,onText(t){text=t.text;due||=requestAnimationFrame(()=>{due=0;if(text&&busy?.view===view){view.replaceChildren(rich(text));if(follow&&cur===chat)$('scroll').scrollTop=$('scroll').scrollHeight}})}});
     out={text:r.text};if(r.truncated)out.err='Câu trả lời quá dài nên bị cắt. Nhắn “viết tiếp” để xem phần còn lại.';
   }catch(e){
     text=e?.text||text;
