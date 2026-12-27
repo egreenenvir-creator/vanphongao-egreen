@@ -368,6 +368,83 @@ body {
     text-align: right;
     white-space: nowrap;
   }
+  /* Báo cáo tài chính: gói trong một trang A4 ngang */
+  .print-root.print-finance {
+    font-size: 7.6pt !important;
+    line-height: 1.3 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .print-root.print-finance header {
+    display: flex;
+    align-items: center;
+    gap: 8mm;
+    margin-bottom: 3mm;
+  }
+  .print-root.print-finance h1 {
+    margin: 0;
+    font-size: 15pt;
+  }
+  .print-root.print-finance h2 {
+    margin: 0;
+    font-size: 9.5pt;
+  }
+  .print-root.print-finance .pf-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 2mm;
+  }
+  .print-root.print-finance .pf-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+    margin-top: 3.5mm;
+  }
+  .print-root.print-finance dl {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .print-root.print-finance dl > div {
+    padding: 1.6mm 3mm;
+  }
+  .print-root.print-finance dl dt,
+  .print-root.print-finance dl dd > span:last-child,
+  .print-root.print-finance ul {
+    font-size: 7.6pt;
+    line-height: 1.35;
+  }
+  .print-root.print-finance dl dd > span:first-child {
+    font-size: 13pt;
+    line-height: 1.35;
+  }
+  .print-root.print-finance table {
+    margin: 1mm 0 0;
+    font-size: 7.4pt;
+  }
+  .print-root.print-finance th,
+  .print-root.print-finance td {
+    padding: 0.55mm 1.4mm;
+    line-height: 1.3;
+  }
+  .print-root.print-finance ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .print-root.print-finance .text-right {
+    text-align: right;
+  }
+  .print-root.print-finance .pl-4 {
+    padding-left: 4mm;
+  }
+  .print-root.print-finance .chart,
+  .print-root.print-finance .chart * {
+    font-size: 7pt;
+  }
+  .print-root.print-finance .pf-note {
+    margin-top: 2.5mm;
+    font-size: 7pt;
+  }
   .print-root tr {
     break-inside: avoid;
   }

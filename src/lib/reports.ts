@@ -45,7 +45,7 @@ const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
 export const REPORT_NAMES: Record<ReportId, string> = {
   "tien-do": "Tiến độ dự án",
   "dung-han": "Việc đúng hạn, trễ hạn",
-  "thu-chi": "Thu chi dự án",
+  "thu-chi": "Báo cáo tài chính",
 };
 
 export function buildReport(id: ReportId, data: ReportData, from: string, to: string, today: string): Report {
@@ -176,7 +176,7 @@ function money({ projects, deals }: ReportData, from: string, to: string): Repor
   const diff = total("income") - total("cost");
   return {
     id: "thu-chi",
-    title: "Báo cáo thu chi dự án",
+    title: "Thu chi theo dự án",
     period: true,
     summary: [
       { label: "Thu trong kỳ", value: total("income"), kind: "money" },

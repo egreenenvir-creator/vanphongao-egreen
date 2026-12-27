@@ -17,6 +17,7 @@ Trên trang đăng nhập chỉ cần bấm vào tên mình rồi nhập mật k
 - **Theo dõi tiến độ**: chia việc thành việc nhỏ (tiến độ tự tính), biểu đồ Gantt trong từng dự án, nhãn Chậm/Đúng/Sớm lịch và thẻ "Dự án cần chú ý nhất" trên Tổng quan (cách chấm điểm ở `src/lib/projects.ts`).
 - **Chi phí dự án**: ghi khoản chi kèm link chứng từ, so với dự toán và giá trị hợp đồng.
 - **Báo cáo**: tiến độ dự án, việc đúng hạn và trễ hạn, thu chi theo kỳ; in PDF hoặc xuất Excel (`src/lib/reports.ts`).
+- **Báo cáo tài chính** (trong mục Báo cáo): số chính của kỳ, xu hướng thu chi 12 tháng, bảng so sánh với kỳ trước hoặc cùng kỳ năm trước, 8 chỉ số kinh doanh và thu chi từng dự án; in gọn một trang A4 ngang. Kỳ chưa hết thì so với cùng số ngày của kỳ trước. Công thức ở `src/lib/finance.ts`. Chưa gồm chi phí chung của công ty.
 - **Công cụ tính toán**: bể xử lý nước thải, hoá chất, bơm và máy thổi khí (công thức ở `src/lib/calc.ts`), bảng tính có công thức; lưu theo dự án, in hoặc lưu PDF có logo.
 - **Thời tiết** trên Tổng quan: dữ liệu mở của MET Norway (CC BY 4.0), trình duyệt gọi thẳng, cần giữ dòng ghi nguồn.
 - **Giao việc**: giao việc cho nhau hoặc tự tạo việc; hạn chót, mức ưu tiên, lĩnh vực (hồ sơ pháp lý môi trường, quan trắc, báo giá & hợp đồng, thiết kế & thi công…); bảng kéo thả 4 cột (Cần làm, Đang làm, Chờ nghiệm thu, Hoàn thành) hoặc dạng danh sách; tiến độ %, trao đổi trong từng việc.

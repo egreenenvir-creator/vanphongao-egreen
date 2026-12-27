@@ -154,6 +154,37 @@ function build(today: string) {
     costs: [["Phân tích mẫu nước thải, khí thải", "phan_tich", 18_500_000, -6], ["Xe đi lấy mẫu", "di_lai", 2_400_000, -12]],
     checklist: ["+Nhập kết quả phân tích", "+Đối chiếu quy chuẩn nước thải", "Đối chiếu quy chuẩn khí thải"] });
 
+  /** Dự án đã xong trong 14 tháng qua, để báo cáo có số liệu so sánh. Đợt thanh toán: tên, số tiền, ngày hạn, trả chậm mấy ngày */
+  const finished: { deal: Omit<Deal, "code" | "note" | "creatorId" | "createdAt" | "updatedAt">; n: number }[] = [];
+  function done(id: string, name: string, client: string, category: string, start: number, end: number,
+    payments: [string, number, number, number][], budget: number, costs: [string, CostKind, number, number][]) {
+    const n = projects.length + 1;
+    projects.push({
+      id, code: `DA-${year}-00${n}`, name, client: clients.find((c) => c.id === client)!.name, category, description: "",
+      status: "done", managerId: PGD, creatorId: GD, startDate: day(start), dueDate: day(end), stages: [{ id: `${id}-s0`, name: "Bàn giao" }],
+      payments: payments.map(([label, amount, due, wait], i) => ({ id: `${id}-p${i}`, label, amount, dueDate: day(due), paidAt: day(due + wait) })),
+      budget, costs: costs.map(([label, kind, amount, d], i) => ({ id: `${id}-c${i}`, label, kind, amount, date: day(d) })),
+      createdAt: at(start), updatedAt: at(end), completedAt: at(end),
+    });
+    tasks.push({
+      id: `${id}-t0`, title: "Bàn giao, thanh lý hợp đồng", description: "", category, priority: "normal", status: "done", progress: 100, assigneeId: PGD, creatorId: GD,
+      dueDate: day(end), completedAt: at(end, "15:00"), comments: [], projectId: id, stageId: `${id}-s0`, order: 1, createdAt: at(start), updatedAt: at(end),
+    });
+    finished.push({ n: n + 5, deal: { id: `hd-${id}`, clientId: client, title: name, category, stage: "signed", value: payments.reduce((t, x) => t + x[1], 0), projectId: id, steps: ["yeu-cau", "khao-sat", "soan", "tam-ung"], quoteDate: day(start - 14), signedAt: day(start), endDate: day(end) } });
+  }
+  done("da4", "Cải tạo trạm xử lý nước thải dệt nhuộm", "kh3", "Thiết kế & thi công", -420, -225,
+    [["Tạm ứng", 210_000_000, -415, 2], ["Giao thiết bị", 280_000_000, -325, 9], ["Nghiệm thu", 160_000_000, -222, 14]], 470_000_000,
+    [["Thiết kế, bản vẽ", "nhan_cong", 48_000_000, -400], ["Bơm, máy thổi khí", "vat_tu", 176_000_000, -345], ["Thi công lắp đặt", "thue_ngoai", 118_000_000, -290], ["Vật tư đường ống", "vat_tu", 74_000_000, -262], ["Chạy thử, lấy mẫu", "phan_tich", 26_000_000, -232]]);
+  done("da5", "Giấy phép môi trường nhà máy thực phẩm", "kh2", "Hồ sơ pháp lý môi trường", -300, -130,
+    [["Tạm ứng", 78_000_000, -295, 0], ["Nộp hồ sơ", 65_000_000, -205, 6], ["Nhận giấy phép", 52_000_000, -128, 4]], 112_000_000,
+    [["Lấy mẫu hiện trạng", "phan_tich", 38_000_000, -270], ["Tư vấn phản biện", "thue_ngoai", 30_000_000, -198], ["Phí hồ sơ, đi lại", "di_lai", 11_500_000, -160]]);
+  done("da6", "Hệ thống xử lý bụi xưởng bao bì", "kh1", "Thiết kế & thi công", -190, -78,
+    [["Tạm ứng", 150_000_000, -186, 1], ["Giao thiết bị", 170_000_000, -120, 5], ["Nghiệm thu", 95_000_000, -80, 3]], 305_000_000,
+    [["Quạt hút, lọc bụi", "vat_tu", 142_000_000, -158], ["Thi công lắp đặt", "thue_ngoai", 81_000_000, -108], ["Nhân công giám sát", "nhan_cong", 32_000_000, -92]]);
+  done("da7", "Quan trắc môi trường năm trước", "kh1", "Quan trắc môi trường", -385, -95,
+    [["Kỳ 1", 14_000_000, -355, 3], ["Kỳ 2", 14_000_000, -265, 0], ["Kỳ 3", 14_000_000, -175, 7], ["Kỳ 4", 14_000_000, -97, 2]], 36_000_000,
+    [["Phân tích mẫu kỳ 1", "phan_tich", 8_000_000, -365], ["Phân tích mẫu kỳ 2", "phan_tich", 8_200_000, -275], ["Phân tích mẫu kỳ 3", "phan_tich", 8_100_000, -185], ["Phân tích mẫu kỳ 4", "phan_tich", 8_400_000, -105]]);
+
   const single = (id: string, title: string, a: UserId, due: number | null, extra: Partial<Task> = {}): Task => ({
     id, title, description: "", category: "Hành chính & kế toán", priority: "normal", status: "todo", progress: 0,
     assigneeId: a, creatorId: a === GD ? PGD : GD, dueDate: due === null ? undefined : day(due), comments: [], ...past(-6), ...extra,
@@ -169,8 +200,8 @@ function build(today: string) {
   );
 
   const deal = (d: Partial<Deal> & Pick<Deal, "id" | "clientId" | "title" | "category" | "stage">, n: number): Deal => ({
-    code: `HD-${year}-00${n}`, note: "", creatorId: PGD, ...past(-10 * n), ...d,
-    value: itemsValue(d.items ?? [], d.stage),
+    code: `HD-${year}-${String(n).padStart(3, "0")}`, note: "", creatorId: PGD, ...past(-10 * n), ...d,
+    value: d.items ? itemsValue(d.items, d.stage) : d.value,
   });
   const item = (id: string, name: string, templateId: string | undefined, [qty, unit]: [number, string], price: number, status: DealItem["status"], projectId?: string): DealItem => ({
     id, name, templateId, qty, unit, price, status, projectId,
@@ -198,6 +229,7 @@ function build(today: string) {
     ] }, 6),
     deal({ id: "hd7", clientId: "kh1", title: "Vận hành hệ thống nước thải trọn gói năm", category: "Vận hành & bàn giao", stage: "draft", steps: ["yeu-cau"], items: [item("hm71", "Vận hành hệ thống nước thải", undefined, [12, "tháng"], 15_000_000, "pending")] }, 7),
     deal({ id: "hd8", clientId: "kh2", title: "Cải tạo hệ thống thoát nước mưa", category: "Thiết kế & thi công", stage: "lost", quoteDate: day(-40), items: [item("hm81", "Cải tạo hệ thống thoát nước mưa", "htxl", [1, "gói"], 150_000_000, "declined")], note: "Khách chọn làm sau." }, 8),
+    ...finished.map((x) => ({ ...deal(x.deal, x.n), createdAt: x.deal.quoteDate + "T02:00:00.000Z", updatedAt: x.deal.signedAt + "T02:00:00.000Z" })),
   ];
 
   const approval = (a: Partial<Approval> & Pick<Approval, "id" | "type" | "title" | "submitterId">, n: number, ago: number): Approval => ({
@@ -274,7 +306,7 @@ function build(today: string) {
 }
 
 /** Tăng số phiên bản khi đổi dữ liệu mẫu, để bản demo đang chạy nạp lại ngay */
-const stamp = (today: string) => `${today}.6`;
+const stamp = (today: string) => `${today}.7`;
 
 export async function resetDemoData(): Promise<void> {
   if (!isDemo()) throw new Error("Chỉ đặt lại dữ liệu trên bản demo.");

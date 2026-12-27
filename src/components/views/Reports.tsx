@@ -9,18 +9,22 @@ import { fetcher, toast, toastError } from "../client";
 import { useUrlState } from "../hooks";
 import { LogoFull } from "../Logo";
 import { Button, Empty, Loading, cx, inputBase } from "../ui";
+import { COMPARE, buildFinance, financeSheets, type CompareTo } from "@/lib/finance";
 import { REPORT_NAMES, buildReport, showCell, type Column, type Report, type ReportId } from "@/lib/reports";
 import { addDays, fmtDate, fmtMoney, todayISO } from "@/lib/time";
 import type { Deal, Project, Task } from "@/lib/types";
+import FinanceView, { PrintFinance } from "./Finance";
 
 const IDS = Object.keys(REPORT_NAMES) as ReportId[];
 
-type Preset = "thang" | "thang-truoc" | "quy" | "nam" | "tuy-chon";
+type Preset = "thang" | "thang-truoc" | "quy" | "quy-truoc" | "nam" | "nam-truoc" | "tuy-chon";
 const PRESETS: Record<Preset, string> = {
   thang: "Tháng này",
   "thang-truoc": "Tháng trước",
   quy: "Quý này",
+  "quy-truoc": "Quý trước",
   nam: "Năm nay",
+  "nam-truoc": "Năm trước",
   "tuy-chon": "Chọn ngày",
 };
 
@@ -30,8 +34,9 @@ function range(preset: Preset, today: string): { from: string; to: string } {
   const span = (a: number, b: number) => ({ from: first(a), to: addDays(first(b), -1) });
   if (preset === "thang-truoc") return span(m - 1, m);
   if (preset === "nam") return span(1, 13);
-  if (preset === "quy") {
-    const q = Math.floor((m - 1) / 3) * 3 + 1;
+  if (preset === "nam-truoc") return span(-11, 1);
+  if (preset === "quy" || preset === "quy-truoc") {
+    const q = Math.floor((m - 1) / 3) * 3 + (preset === "quy" ? 1 : -2);
     return span(q, q + 3);
   }
   return span(m, m + 1);
@@ -49,22 +54,34 @@ export default function ReportsView() {
   const [preset, setPreset] = useState<Preset>("thang");
   const [custom, setCustom] = useState(() => range("thang", today));
   const { from, to } = preset === "tuy-chon" ? custom : range(preset, today);
+  const [compare, setCompare] = useState<CompareTo>("ky-truoc");
   const [busy, setBusy] = useState(false);
 
   const reports = useMemo(
-    () => tasks && projects && deals && IDS.map((x) => buildReport(x, { tasks, projects, deals }, from, to, today)),
+    () => tasks && projects && deals && IDS.map((x) => buildReport(x, { tasks, projects, deals }, from, x === "thu-chi" && from <= today && to > today ? today : to, today)),
     [tasks, projects, deals, from, to, today],
   );
-  if (!reports) return <Loading rows={5} />;
+  const finance = useMemo(
+    () => projects && deals && buildFinance({ projects, deals }, from, to, today, compare),
+    [projects, deals, from, to, today, compare],
+  );
+  if (!reports || !finance) return <Loading rows={5} />;
   const r = reports.find((x) => x.id === id)!;
-  const when = (x: Report) => (x.period ? `Từ ${fmtDate(from)} đến ${fmtDate(to)}` : `Tính đến ${fmtDate(today)}`);
+  const money = r.id === "thu-chi";
+  // Kỳ chưa hết thì báo cáo tài chính chỉ tính đến hôm nay
+  const end = (x: Report) => (x.id === "thu-chi" ? finance.now.to : to);
+  const when = (x: Report) => (x.period ? `Từ ${fmtDate(from)} đến ${fmtDate(end(x))}` : `Tính đến ${fmtDate(today)}`);
 
   async function excel() {
     setBusy(true);
     try {
       const { exportReports } = await import("./reports-excel");
-      await exportReports(reports!.map((x) => ({ report: x, when: when(x) })), `bao-cao-egreen-${today}.xlsx`);
-      toast("Đã tạo file Excel gồm 3 báo cáo");
+      const fin = financeSheets(finance!).map((x) => ({ ...x, when: `Từ ${fmtDate(finance!.now.from)} đến ${fmtDate(finance!.now.to)}` }));
+      const rest = reports!.map((x) => ({ name: x.id === "thu-chi" ? x.title : REPORT_NAMES[x.id], report: x, when: when(x) }));
+      // Báo cáo đang xem nằm ở trang tính đầu tiên
+      const all = money ? [...fin, ...rest.reverse()] : [...rest, ...fin];
+      await exportReports(all, `bao-cao-egreen-${today}.xlsx`);
+      toast("Đã tạo file Excel gồm tất cả báo cáo");
     } catch (e) {
       toastError(e);
     } finally {
@@ -141,23 +158,42 @@ export default function ReportsView() {
             )}
           </>
         )}
+        {money && (
+          <select
+            aria-label="Kỳ so sánh"
+            value={compare}
+            onChange={(e) => setCompare(e.target.value as CompareTo)}
+            className={cx(inputBase, "h-10 py-0 text-sm")}
+          >
+            {Object.entries(COMPARE).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        )}
         <p className="text-sm text-muted">{when(r)}</p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl bg-water px-5 py-4 sm:flex sm:flex-wrap sm:gap-x-12">
-        {r.summary.map((s) => (
-          <div key={s.label}>
-            <dt className="text-[13px] text-ink-2">{s.label}</dt>
-            <dd className={cx("text-[17px] font-bold tracking-tight whitespace-nowrap sm:text-2xl", s.bad ? "text-rust" : "text-deep-2")}>
-              {s.kind === "money" ? fmtMoney(s.value) : showCell(s.value, s.kind)}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {money ? (
+        <FinanceView f={finance} />
+      ) : (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl bg-water px-5 py-4 sm:flex sm:flex-wrap sm:gap-x-12">
+          {r.summary.map((s) => (
+            <div key={s.label}>
+              <dt className="text-[13px] text-ink-2">{s.label}</dt>
+              <dd className={cx("text-[17px] font-bold tracking-tight whitespace-nowrap sm:text-2xl", s.bad ? "text-rust" : "text-deep-2")}>
+                {s.kind === "money" ? fmtMoney(s.value) : showCell(s.value, s.kind)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
+      {money && <h2 className="pt-1 text-[17px] font-bold text-deep-2">{r.title}</h2>}
       {r.rows.length === 0 ? <Empty title={r.empty} /> : <Table r={r} />}
       <p className="text-[13px] text-muted">{r.note}</p>
-      <PrintReport r={r} when={when(r)} />
+      {money ? <PrintFinance f={finance} r={r} /> : <PrintReport r={r} when={when(r)} />}
     </div>
   );
 }

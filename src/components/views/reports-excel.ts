@@ -1,5 +1,7 @@
 import writeExcelFile, { type Cell, type Row } from "write-excel-file/browser";
-import { REPORT_NAMES, type CellValue, type Column, type Report } from "@/lib/reports";
+import type { CellValue, Column, Report } from "@/lib/reports";
+
+type Sheet = Omit<Report, "id">;
 
 const HEAD = "#0A7040";
 const BAND = "#F1F8EA";
@@ -17,7 +19,7 @@ function cell(v: CellValue, c: Column, extra: object = {}): Cell {
   return { value: v, type: String, wrap: c.width > 24, ...base };
 }
 
-function sheet(r: Report, when: string): Row[] {
+function sheet(r: Sheet, when: string): Row[] {
   return [
     [{ value: r.title, fontWeight: "bold", fontSize: 15, textColor: "#045837" }],
     [when],
@@ -34,11 +36,11 @@ function sheet(r: Report, when: string): Row[] {
   ];
 }
 
-export async function exportReports(list: { report: Report; when: string }[], file: string): Promise<void> {
+export async function exportReports(list: { name: string; report: Sheet; when: string }[], file: string): Promise<void> {
   await writeExcelFile(
-    list.map(({ report, when }) => ({
+    list.map(({ name, report, when }) => ({
       data: sheet(report, when),
-      sheet: REPORT_NAMES[report.id],
+      sheet: name,
       columns: report.columns.map((c) => ({ width: c.width })),
       orientation: "landscape" as const,
     })),
