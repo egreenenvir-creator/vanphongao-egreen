@@ -68,13 +68,13 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/cong-viec", label: "Giao việc", icon: IconTasks },
       { href: "/du-an", label: "Dự án & hồ sơ", icon: IconFolder },
+      { href: "/cong-cu", label: "Công cụ tính toán", icon: IconCalc },
       { href: "/trinh-ky", label: "Trình ký", icon: IconStamp },
       { href: "/tai-lieu", label: "Tài liệu & văn bản", icon: IconFile },
-      { href: "/cong-cu", label: "Công cụ tính toán", icon: IconCalc },
     ],
   },
   {
-    label: "Kinh doanh",
+    label: "Kinh doanh & tài chính",
     items: [
       { href: "/khach-hang", label: "Khách hàng & hợp đồng", icon: IconUsers },
       { href: "/bao-cao", label: "Báo cáo", icon: IconReport },
