@@ -453,6 +453,20 @@ export interface AiMessage {
   role: "user" | "assistant";
   content: string;
   at: string;
+  /** Lý do câu trả lời bị lỗi hoặc dở dang */
+  error?: string;
+  /** Người dùng bấm dừng giữa chừng */
+  stopped?: boolean;
+  /** Câu trả lời lấy từ claude.ai rồi dán vào */
+  pasted?: boolean;
+}
+
+/** Một cuộc trò chuyện với trợ lý, chỉ chủ nhân xem được */
+export interface AiChat {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ReadState {

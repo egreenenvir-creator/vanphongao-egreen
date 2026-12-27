@@ -23,7 +23,7 @@ Trên trang đăng nhập chỉ cần bấm vào tên mình rồi nhập mật k
 - **Trình ký**: trình báo giá, hợp đồng, đề nghị thanh toán, đề xuất mua sắm, công văn kèm số tiền và đường dẫn tài liệu (Google Drive/OneDrive). Người duyệt chọn Duyệt, Yêu cầu bổ sung hoặc Từ chối; người trình sửa và trình lại. Mỗi hồ sơ có mã `TK-năm-số` và lịch sử xử lý.
 - **Lịch & nhắc hạn**: lịch tháng gồm họp, gặp khách hàng, khảo sát hiện trường, hạn nộp hồ sơ, nghiệm thu; tự hiện hạn công việc và hạn duyệt hồ sơ; danh sách nhắc hạn 14 ngày.
 - **Trao đổi**: nhắn tin giữa hai người (tự cập nhật vài giây một lần) và bảng tin có ghim.
-- **Trợ lý AI**: mỗi người một trợ lý riêng, đọc được công việc, trình ký, lịch và bảng tin (không đọc tin nhắn riêng) để tóm tắt ngày, nhắc hạn, soạn công văn, email, báo cáo tuần, góp ý hồ sơ trình ký. Nút "Hỏi trợ lý AI" trong hồ sơ trình ký chuyển sẵn câu hỏi sang.
+- **Trợ lý AI**: mỗi người một trợ lý riêng, đọc được công việc, trình ký, lịch và bảng tin (không đọc tin nhắn riêng) để tóm tắt ngày, nhắc hạn, soạn công văn, email, báo cáo tuần, góp ý hồ sơ trình ký. Trang trò chuyện có danh sách cuộc trò chuyện, tìm, đổi tên, xoá, sửa câu hỏi và trả lời lại. Nút "Hỏi trợ lý AI" trong hồ sơ trình ký chuyển sẵn câu hỏi sang.
 - **Thông báo**: chuông báo hoạt động mới của người kia, số đếm trên menu.
 - **Cài đặt**: đổi mật khẩu, xem trạng thái lưu trữ và AI, tải file sao lưu toàn bộ dữ liệu.
 
@@ -64,14 +64,16 @@ Máy phải bật thì mới truy cập được. Muốn vào từ bất cứ đ
 
 ## Bật trợ lý AI
 
-Chọn một trong hai cách:
+Trang Trợ lý AI chạy theo một trong hai kiểu, tuỳ có khoá hay không:
 
-- **Claude API của Anthropic**: tạo khoá tại console.anthropic.com, đặt `ANTHROPIC_API_KEY`. Lưu ý gói Claude Pro trên claude.ai không bao gồm API; API tính phí riêng theo lượng dùng.
-- **Vercel AI Gateway**: khi chạy trên Vercel, app tự dùng quyền OIDC của dự án, chỉ cần tài khoản Vercel có credit AI Gateway; chạy ở nơi khác thì đặt `AI_GATEWAY_API_KEY`.
+- **Chưa có khoá (không tốn phí)**: người dùng soạn câu hỏi, chọn dữ liệu gửi kèm, xem trước, rồi bấm **Chép và mở Claude** để hỏi trên claude.ai bằng tài khoản của chính mình, kể cả gói miễn phí. Có chỗ dán câu trả lời về để lưu. App không gửi gì đi tự động và không dùng thông tin đăng nhập claude.ai.
+- **Có khoá Claude API**: đặt `ANTHROPIC_API_KEY`, câu trả lời hiện dần ngay trong trang. API tính phí theo lượng dùng, tách khỏi gói Claude trên claude.ai. App gọi thẳng `api.anthropic.com` qua `@anthropic-ai/sdk`, không qua Vercel AI Gateway.
 
-Mô hình mặc định là Claude Sonnet 5.5, đổi bằng `AI_MODEL`. Theo bảng giá AI Gateway hiện tại (2 USD/1 triệu token vào, 10 USD/1 triệu token ra), mỗi câu hỏi kèm dữ liệu văn phòng ước tính khoảng 0,01–0,03 USD.
+Mô hình mặc định là Claude Sonnet 5.5, đổi bằng `AI_MODEL`. Nếu bộ lọc an toàn từ chối nhầm, API tự chuyển câu hỏi sang mô hình khác của Claude.
 
-Chạy thử không tốn phí: đặt `AI_PROVIDER=mock`, trợ lý trả lời mẫu.
+Thử giao diện trả lời hiện dần mà không tốn phí: đặt `AI_PROVIDER=mock`.
+
+Mỗi người có danh sách trò chuyện riêng, người kia không xem được.
 
 ## Mật khẩu & bảo mật
 
@@ -109,6 +111,6 @@ Muốn thêm người dùng: thêm vào `PEOPLE` trong `src/lib/types.ts` (hiệ
 
 ## Bản demo
 
-Nhánh `demo` chạy ở chế độ demo: vào xem không cần mật khẩu, dữ liệu là ví dụ và tự làm mới mỗi ngày, trợ lý trả lời mẫu, có phần mô phỏng bot Telegram. Dữ liệu demo nằm ở các khoá có tiền tố `demo:` nên không lẫn với dữ liệu thật. Bản chính (production) không bao giờ bật chế độ này.
+Nhánh `demo` chạy ở chế độ demo: vào xem không cần mật khẩu, dữ liệu là ví dụ và tự làm mới mỗi ngày, trợ lý hỏi qua claude.ai, có phần mô phỏng bot Telegram. Dữ liệu demo nằm ở các khoá có tiền tố `demo:` nên không lẫn với dữ liệu thật. Bản chính (production) không bao giờ bật chế độ này.
 
 Chạy trên máy: `DEMO=1 npm run dev`.

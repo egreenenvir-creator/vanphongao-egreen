@@ -203,3 +203,25 @@ export const IconUsers = (p: P) => (
     <path d="M2.800 19.500c.6-3.600 3-5.500 6.200-5.500s5.600 1.900 6.200 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.400c2 .7 3.300 2.400 3.700 5.100" />
   </Base>
 );
+export const IconEdit = (p: P) => (
+  <Base {...p}>
+    <path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z" />
+    <path d="m13.5 6.5 4 4" />
+  </Base>
+);
+export const IconRefresh = (p: P) => (
+  <Base {...p}>
+    <path d="M20 11a8 8 0 1 0-.6 4" />
+    <path d="M20 4.5V11h-6.5" />
+  </Base>
+);
+export const IconStop = (p: P) => (
+  <Base {...p}>
+    <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
+  </Base>
+);
+export const IconArrowUp = (p: P) => (
+  <Base {...p}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Base>
+);

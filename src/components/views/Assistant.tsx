@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import useSWR from "swr";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import useSWR, { mutate as mutateKey } from "swr";
 import { useBannerOffset, useMe } from "../AppShell";
-import { api, fetcher, toast, toastError } from "../client";
-import { useUrlState } from "../hooks";
-import { IconCopy, IconSend, IconSpark, IconTrash } from "../icons";
-import { Avatar, Button, cx, inputCls } from "../ui";
-import type { AiMessage } from "@/lib/types";
-import { relativeTime } from "@/lib/time";
+import { api, fetcher, toastError } from "../client";
+import { useUrlState, useUrlUpdate } from "../hooks";
+import { IconArrowUp, IconMenu, IconPlus, IconStop } from "../icons";
+import { Loading, cx } from "../ui";
+import { greeting, nowHM } from "@/lib/time";
+import type { AiChat, AiMessage } from "@/lib/types";
+import ChatList from "./assistant/ChatList";
+import HandoffDialog from "./assistant/HandoffDialog";
+import Message, { PasteAnswer } from "./assistant/Message";
 
 const SUGGESTIONS: Record<string, { label: string; prompt: string }[]> = {
   giamdoc: [
@@ -27,247 +28,346 @@ const SUGGESTIONS: Record<string, { label: string; prompt: string }[]> = {
   ],
 };
 
+const LIST = "/api/ai/chats";
+const chatUrl = (id: string) => `${LIST}/${id}`;
+const NONE: AiMessage[] = [];
+
+/** Câu hỏi đang chờ trả lời; before là các tin nhắn đứng trước nó */
+type Pending = { chatId: string; before: AiMessage[]; q: string; a: string };
+
 export default function AssistantView() {
   const me = useMe();
-  const { data: history, mutate } = useSWR<AiMessage[]>("/api/ai/history", fetcher, { revalidateOnFocus: false });
+  const ready = Boolean(me.flags.ai);
+  const offset = useBannerOffset();
+  const updateUrl = useUrlUpdate();
+  const [chatId, setChatId] = useUrlState("c");
+  const [handoff] = useUrlState("hoi");
+
+  const { data: chats } = useSWR<AiChat[]>(LIST, fetcher, { revalidateOnFocus: false });
+  const [pending, setPending] = useState<Pending | null>(null);
+  const live = pending && pending.chatId === chatId ? pending : null;
+  const { data: saved, error } = useSWR<AiMessage[]>(chatId && !live ? chatUrl(chatId) : null, fetcher, {
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+  });
+
   const [input, setInput] = useState("");
-  const [pending, setPending] = useState<{ q: string; a: string } | null>(null);
-  const [handoff, setHandoff] = useUrlState("hoi");
-  const bottom = useRef<HTMLDivElement>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [outside, setOutside] = useState<string | null>(null); // câu hỏi sắp mang sang claude.ai
+  const stopper = useRef<AbortController | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
-  const ready = Boolean(me.flags.ai);
-
+  // Câu hỏi chuyển từ trang khác được đặt sẵn vào ô nhập của một cuộc mới, người dùng tự bấm gửi
+  const [taken, setTaken] = useState<string | null>(null);
+  if (handoff !== taken) {
+    setTaken(handoff);
+    if (handoff) setInput(handoff);
+  }
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
-  }, [history?.length, pending?.a]);
+    if (handoff) updateUrl({ hoi: null, c: null });
+  }, [handoff, updateUrl]);
 
-  async function ask(q: string) {
-    const question = q.trim();
-    if (!question || pending) return;
-    setInput("");
-    setPending({ q: question, a: "" });
+  const list = live ? live.before : (saved ?? NONE);
+  const last = list[list.length - 1];
+  const waiting = !live && last?.role === "user"; // câu hỏi cuối chưa có câu trả lời
+  const empty = !chatId && !live;
+
+  /* ---------------- Bám theo câu trả lời đang hiện dần ---------------- */
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  useEffect(() => {
+    follow.current = true;
+  }, [chatId, live?.q]);
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && follow.current) el.scrollTop = el.scrollHeight;
+  }, [chatId, list.length, live?.q, live?.a]);
+
+  // Ô nhập tự cao theo nội dung
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+  }, [input, empty]);
+
+  function open(id: string | null) {
+    setChatId(id);
+    setListOpen(false);
+    if (!id) box.current?.focus();
+  }
+
+  /** from: vị trí câu hỏi được sửa hoặc hỏi lại */
+  async function ask(text: string, from?: number) {
+    const q = text.trim();
+    if (!q || pending) return;
+    if (!ready) {
+      setOutside(q);
+      return;
+    }
+    const id = chatId ?? crypto.randomUUID();
+    const before = from === undefined ? list : list.slice(0, from);
+    const stop = new AbortController();
+    stopper.current = stop;
+    if (from === undefined) setInput("");
+    setPending({ chatId: id, before, q, a: "" });
+    if (!chatId) setChatId(id);
+
+    const askedAt = new Date().toISOString();
+    let a = "";
     try {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: question }),
+        body: JSON.stringify({ chatId: id, message: q, from }),
+        signal: stop.signal,
       });
       if (!res.ok || !res.body) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error((data as { error?: string }).error ?? "Trợ lý chưa trả lời được, thử lại sau.");
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? "Trợ lý chưa trả lời được, thử lại sau.");
       }
+      void mutateKey(LIST);
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      let acc = "";
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        acc += decoder.decode(value, { stream: true });
-        setPending({ q: question, a: acc });
+        a += decoder.decode(value, { stream: true });
+        setPending({ chatId: id, before, q, a });
       }
-      await mutate();
+      await mutateKey(chatUrl(id), api<AiMessage[]>(chatUrl(id)), { revalidate: false });
     } catch (e) {
-      toastError(e);
-      setInput(question);
+      // Bấm dừng hoặc mất mạng: giữ lại phần đã hiện
+      const at = new Date().toISOString();
+      const kept: AiMessage[] = [...before, { role: "user", content: q, at: askedAt }];
+      if (a.trim()) kept.push({ role: "assistant", content: a, at, stopped: true });
+      await mutateKey(chatUrl(id), kept, { revalidate: false });
+      if (!stop.signal.aborted) toastError(e);
     } finally {
+      stopper.current = null;
       setPending(null);
+      void mutateKey(LIST);
     }
   }
 
-  async function clearAll() {
-    if (!confirm("Xoá toàn bộ cuộc trò chuyện với trợ lý?")) return;
+  /** Ghi lại câu hỏi vừa mang sang claude.ai để dán câu trả lời về sau */
+  async function keepQuestion(q: string) {
+    const id = chatId ?? crypto.randomUUID();
     try {
-      await api("/api/ai/history", { method: "DELETE" });
-      await mutate([], { revalidate: false });
+      const next = await api<AiMessage[]>(chatUrl(id), { method: "POST", body: { question: q } });
+      await mutateKey(chatUrl(id), next, { revalidate: false });
+      void mutateKey(LIST);
+      setInput("");
+      if (!chatId) setChatId(id);
     } catch (e) {
       toastError(e);
     }
   }
 
-  const list = history ?? [];
-  const empty = list.length === 0 && !pending;
-  const offset = useBannerOffset();
+  async function paste(answer: string) {
+    if (!chatId) return;
+    try {
+      const next = await api<AiMessage[]>(chatUrl(chatId), { method: "POST", body: { answer } });
+      await mutateKey(chatUrl(chatId), next, { revalidate: false });
+      void mutateKey(LIST);
+    } catch (e) {
+      toastError(e);
+    }
+  }
+
+  async function rename(id: string, title: string) {
+    try {
+      await api(chatUrl(id), { method: "PATCH", body: { title } });
+      await mutateKey(LIST);
+    } catch (e) {
+      toastError(e);
+    }
+  }
+
+  async function remove(c: AiChat) {
+    if (!confirm(`Xoá cuộc trò chuyện “${c.title}”? Không khôi phục lại được.`)) return;
+    if (pending?.chatId === c.id) stopper.current?.abort();
+    try {
+      await api(chatUrl(c.id), { method: "DELETE" });
+      if (c.id === chatId) setChatId(null);
+      await mutateKey(LIST);
+    } catch (e) {
+      toastError(e);
+    }
+  }
+
+  const title = chats?.find((c) => c.id === chatId)?.title ?? (chatId ? "Trò chuyện" : "Cuộc trò chuyện mới");
+
+  const composer = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void ask(input);
+      }}
+      className="rounded-3xl border-[1.5px] border-edge bg-white p-2 shadow-[0_10px_30px_-18px_rgba(31,58,27,.45)] transition-[border-color,box-shadow] focus-within:border-deep focus-within:ring-3 focus-within:ring-[#d3ebbe]"
+    >
+      <textarea
+        ref={box}
+        rows={1}
+        value={input}
+        maxLength={8000}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            void ask(input);
+          }
+        }}
+        placeholder={empty ? "Hôm nay em giúp gì được?" : "Nhắn tiếp cho trợ lý"}
+        aria-label="Tin nhắn cho trợ lý"
+        className="scroll-thin block max-h-[220px] min-h-12 w-full resize-none bg-transparent px-3 py-2.5 text-base leading-relaxed outline-none placeholder:text-muted"
+      />
+      <div className="flex items-center gap-3 pl-3">
+        <p className="min-w-0 flex-1 truncate text-[13px] text-muted">
+          {ready ? me.flags.ai : "Trả lời bằng tài khoản Claude của bạn"}
+        </p>
+        {live ? (
+          <button type="button" onClick={() => stopper.current?.abort()} className={cx(sendCls, "bg-ink")} aria-label="Dừng trả lời">
+            <IconStop size={20} />
+          </button>
+        ) : (
+          <button type="submit" disabled={!input.trim() || !!pending} className={cx(sendCls, "bg-deep hover:bg-deep-3")} aria-label="Gửi">
+            <IconArrowUp size={20} />
+          </button>
+        )}
+      </div>
+    </form>
+  );
 
   return (
     <section
       style={offset}
-      className="flex h-[calc(100dvh-16.5rem-var(--banner))] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-line bg-white lg:h-[calc(100dvh-13.5rem-var(--banner))]"
+      className="relative flex h-[calc(100dvh-14.5rem-var(--banner))] min-h-[480px] overflow-hidden rounded-2xl border border-line bg-white lg:h-[calc(100dvh-12rem-var(--banner))]"
     >
-      <div className="flex items-center gap-3 border-b border-line-2 px-4 py-3">
-        <span className="grid size-9 place-items-center rounded-xl bg-water text-deep">
-          <IconSpark size={19} />
-        </span>
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-sm font-semibold">Trợ lý của {me.user.salutation}</p>
-          <p className="truncate text-xs text-muted">
-            {ready ? `Đọc được việc, trình ký, lịch của văn phòng. ${me.flags.ai}` : "Chưa kết nối mô hình AI"}
-          </p>
-        </div>
-        {list.length > 0 && (
-          <Button size="sm" variant="ghost" icon={<IconTrash size={15} />} onClick={clearAll}>
-            <span className="hidden sm:inline">Xoá trò chuyện</span>
-          </Button>
-        )}
-      </div>
+      <ChatList
+        chats={chats}
+        activeId={chatId}
+        open={listOpen}
+        onClose={() => setListOpen(false)}
+        onOpen={open}
+        onRename={rename}
+        onDelete={remove}
+      />
 
-      <div className="scroll-thin flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-        {!ready && <SetupNotice />}
-        {ready && empty && !handoff && (
-          <div className="mx-auto max-w-2xl">
-            <p className="text-lg font-semibold">{me.user.salutation[0].toUpperCase() + me.user.salutation.slice(1)} cần em giúp gì?</p>
-            <p className="mt-1 text-sm text-muted">
-              Em xem được công việc, hồ sơ trình ký, lịch và bảng tin của văn phòng (không đọc tin nhắn riêng), nên có
-              thể tóm tắt, nhắc hạn, soạn văn bản và góp ý hồ sơ.
-            </p>
-            <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              {(SUGGESTIONS[me.user.id] ?? []).map((s) => (
-                <button
-                  key={s.label}
-                  onClick={() => ask(s.prompt)}
-                  className="rounded-xl border border-line px-4 py-3 text-left hover:border-deep-3/40 hover:bg-water-2"
-                >
-                  <span className="block text-sm font-medium">{s.label}</span>
-                  <span className="mt-0.5 line-clamp-2 block text-xs text-muted">{s.prompt}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="mx-auto max-w-3xl space-y-5">
-          {list.map((m, i) => (
-            <Bubble key={i} m={m} />
-          ))}
-          {pending && (
-            <>
-              <Bubble m={{ role: "user", content: pending.q, at: new Date().toISOString() }} />
-              <Bubble m={{ role: "assistant", content: pending.a || "Đang soạn…", at: "" }} streaming />
-            </>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-4">
+          <button onClick={() => setListOpen(true)} className={cx(headCls, "lg:hidden")} aria-label="Mở danh sách trò chuyện">
+            <IconMenu size={20} />
+          </button>
+          <h2 className="min-w-0 flex-1 truncate px-1 text-[15px] font-semibold">{title}</h2>
+          {chatId && (
+            <button onClick={() => open(null)} className={cx(headCls, "lg:hidden")} aria-label="Cuộc trò chuyện mới">
+              <IconPlus size={20} />
+            </button>
           )}
         </div>
-        {handoff && (
-          <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-deep-3/30 bg-water-2 p-4">
-            <p className="text-sm font-semibold">Câu hỏi chuyển từ trang khác</p>
-            <p className="mt-1 line-clamp-4 text-sm whitespace-pre-wrap text-ink-2">{handoff}</p>
-            <div className="mt-3 flex gap-2">
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={!ready || !!pending}
-                onClick={() => {
-                  const q = handoff;
-                  setHandoff(null);
-                  void ask(q);
-                }}
-              >
-                Gửi cho trợ lý
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => {
-                  setInput(handoff);
-                  setHandoff(null);
-                }}
-              >
-                Sửa trước khi gửi
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setHandoff(null)}>
-                Bỏ qua
-              </Button>
+
+        {empty ? (
+          <div className="scroll-thin flex flex-1 overflow-y-auto px-4 pb-6 sm:px-8">
+            <div className="m-auto w-full max-w-[720px]">
+              <p className="mb-6 text-center text-[26px] leading-tight font-bold tracking-tight text-balance text-deep-2 sm:text-[34px]">
+                {greeting(nowHM())}, {me.user.salutation}
+              </p>
+              {composer}
+              {!ready && (
+                <p className="mx-auto mt-3 max-w-[60ch] text-center text-sm text-pretty text-muted">
+                  Bấm gửi để xem trước câu hỏi kèm dữ liệu văn phòng, rồi mở claude.ai để Claude trả lời. Gói miễn phí cũng dùng được.
+                </p>
+              )}
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {(SUGGESTIONS[me.user.id] ?? []).map((s) => (
+                  <button
+                    key={s.label}
+                    onClick={() => {
+                      setInput(s.prompt);
+                      box.current?.focus();
+                    }}
+                    className="min-h-11 rounded-full border border-line px-4 text-sm font-medium text-ink-2 transition-colors hover:border-edge hover:bg-water-2"
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
+        ) : (
+          <>
+            <div
+              ref={scroller}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              }}
+              className="scroll-thin flex-1 overflow-y-auto px-4 pt-2 pb-6 sm:px-8"
+            >
+              <div className="mx-auto max-w-[720px] space-y-7">
+                {!live && !saved && !error && <Loading rows={3} />}
+                {error && !live && <Note>Không mở được cuộc trò chuyện này. Có thể nó đã bị xoá.</Note>}
+                {list.map((m, i) => (
+                  <Message
+                    key={`${chatId}-${i}-${m.at}`}
+                    m={m}
+                    onEdit={ready && !pending && m.role === "user" ? (text) => void ask(text, i) : undefined}
+                    onRetry={
+                      ready && !pending && m.role === "assistant" && i === list.length - 1 && list[i - 1]?.role === "user"
+                        ? () => void ask(list[i - 1].content, i - 1)
+                        : undefined
+                    }
+                  />
+                ))}
+                {live && (
+                  <>
+                    <Message m={{ role: "user", content: live.q, at: "" }} />
+                    <Message m={{ role: "assistant", content: live.a, at: "" }} streaming />
+                  </>
+                )}
+                {waiting &&
+                  (ready ? (
+                    <Note>
+                      Câu này chưa có câu trả lời.{" "}
+                      <button onClick={() => void ask(last.content, list.length - 1)} className="font-semibold text-deep underline">
+                        Hỏi lại
+                      </button>
+                    </Note>
+                  ) : (
+                    <PasteAnswer onSave={paste} onAgain={() => setOutside(last.content)} />
+                  ))}
+              </div>
+            </div>
+            <div className="px-3 pb-3 sm:px-8">
+              <div className="mx-auto max-w-[720px]">
+                {composer}
+                <p className="mt-2 text-center text-xs text-muted">Trợ lý có thể nhầm. Kiểm tra lại số liệu và quy định trước khi dùng.</p>
+              </div>
+            </div>
+          </>
         )}
-        <div ref={bottom} />
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(input);
-        }}
-        className="flex items-end gap-2 border-t border-line-2 p-3"
-      >
-        <textarea
-          ref={box}
-          rows={2}
-          value={input}
-          disabled={!ready}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void ask(input);
-            }
+      {outside && (
+        <HandoffDialog
+          question={outside}
+          onClose={() => setOutside(null)}
+          onSent={() => {
+            // Mở lại câu đang chờ thì không ghi thêm lần nữa
+            if (!(waiting && last.content === outside)) void keepQuestion(outside);
           }}
-          placeholder={ready ? "Hỏi trợ lý, ví dụ: soạn tờ trình mua hoá chất PAC tháng tới…" : "Kết nối AI để bắt đầu"}
-          className={cx(inputCls, "max-h-40 min-h-12 resize-none")}
-          aria-label="Câu hỏi cho trợ lý"
         />
-        <Button type="submit" variant="primary" disabled={!ready || !!pending || !input.trim()} aria-label="Gửi câu hỏi">
-          <IconSend size={17} />
-        </Button>
-      </form>
+      )}
     </section>
   );
 }
 
-function Bubble({ m, streaming }: { m: AiMessage; streaming?: boolean }) {
-  const me = useMe();
-  if (m.role === "user") {
-    return (
-      <div className="flex justify-end gap-2.5">
-        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-water-2 px-4 py-2.5 text-[15px] whitespace-pre-wrap">
-          {m.content}
-        </div>
-        <Avatar person={me.user} size={28} />
-      </div>
-    );
-  }
-  return (
-    <div className="flex gap-2.5">
-      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-deep text-water">
-        <IconSpark size={15} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className={cx("prose-vpa", streaming && "opacity-90")}>
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
-        </div>
-        {!streaming && (
-          <div className="mt-1.5 flex items-center gap-3 text-xs text-muted">
-            {m.at && <span>{relativeTime(m.at)}</span>}
-            <button
-              onClick={() =>
-                navigator.clipboard
-                  .writeText(m.content)
-                  .then(() => toast("Đã chép nội dung"))
-                  .catch(() => toast("Trình duyệt không cho chép tự động", "error"))
-              }
-              className="inline-flex items-center gap-1 hover:text-ink"
-            >
-              <IconCopy size={13} /> Chép
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+const sendCls =
+  "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-white transition-colors disabled:cursor-default disabled:bg-line disabled:text-muted";
+const headCls = "grid size-11 shrink-0 place-items-center rounded-[10px] text-ink-2 hover:bg-water-2";
 
-function SetupNotice() {
-  return (
-    <div className="mx-auto max-w-2xl rounded-xl border border-amber/30 bg-amber-bg/60 p-5 text-sm leading-relaxed">
-      <p className="font-semibold">Trợ lý AI chưa được kết nối</p>
-      <p className="mt-1 text-ink-2">Chọn một trong hai cách, rồi khởi động lại app (hoặc deploy lại trên Vercel):</p>
-      <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-ink-2">
-        <li>
-          Lấy khoá API tại console.anthropic.com, thêm biến môi trường <code className="rounded bg-white px-1">ANTHROPIC_API_KEY</code>.
-        </li>
-        <li>
-          Nếu chạy trên Vercel: bật AI Gateway cho dự án (Vercel tự cấp quyền), hoặc thêm{" "}
-          <code className="rounded bg-white px-1">AI_GATEWAY_API_KEY</code>.
-        </li>
-      </ol>
-      <p className="mt-2 text-ink-2">Chi tiết từng bước có trong README của kho mã.</p>
-    </div>
-  );
+function Note({ children }: { children: ReactNode }) {
+  return <p className="rounded-xl bg-water-2 px-4 py-3 text-sm text-ink-2">{children}</p>;
 }

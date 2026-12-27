@@ -2,6 +2,7 @@ import "server-only";
 import { calcDefaults } from "./calc";
 import { itemsValue } from "./deals";
 import { TEMPLATES, checklistProgress, stepNote } from "./projects";
+import { resetDemoChats } from "./chats";
 import { isDemo } from "./demo-mode";
 import { quoteSheet } from "./sheet";
 import { kv } from "./store";
@@ -273,14 +274,15 @@ function build(today: string) {
 }
 
 /** Tăng số phiên bản khi đổi dữ liệu mẫu, để bản demo đang chạy nạp lại ngay */
-const stamp = (today: string) => `${today}.5`;
+const stamp = (today: string) => `${today}.6`;
 
 export async function resetDemoData(): Promise<void> {
   if (!isDemo()) throw new Error("Chỉ đặt lại dữ liệu trên bản demo.");
   const store = kv();
   const today = todayISO();
   const { data, counters } = build(today);
-  await Promise.all([...DATA_KEYS, "ai:giamdoc", "ai:phogiamdoc"].map((k) => store.del(`vpa:${k}`)));
+  await Promise.all(DATA_KEYS.map((k) => store.del(`vpa:${k}`)));
+  await Promise.all((["giamdoc", "phogiamdoc"] as const).map(resetDemoChats));
   await Promise.all([
     ...Object.entries(data).flatMap(([col, list]) => list.map((x) => store.hset(`vpa:${col}`, x.id, JSON.stringify(x)))),
     ...Object.entries(counters).map(([k, n]) => store.set(`vpa:counter:${k}`, String(n))),

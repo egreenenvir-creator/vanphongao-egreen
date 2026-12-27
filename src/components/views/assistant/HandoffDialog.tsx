@@ -1,0 +1,152 @@
+"use client";
+
+import { useState } from "react";
+import useSWR from "swr";
+import { fetcher, toast } from "../../client";
+import { Button, Loading, Modal, cx } from "../../ui";
+
+type Context = { instructions: string; sections: { key: string; label: string; text: string }[] };
+
+const CLAUDE_URL = "https://claude.ai/new";
+const PICK_KEY = "vps-tro-ly-gui-kem";
+
+function readPicked(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PICK_KEY) ?? "null");
+    if (Array.isArray(v)) return v.filter((x) => typeof x === "string");
+  } catch {
+    // Chưa từng chọn hoặc trình duyệt chặn lưu trữ
+  }
+  return ["tasks", "events"];
+}
+
+/** Chép ngay trong lúc bấm, trước khi trình duyệt chuyển sang thẻ mới */
+function copyNow(text: string): boolean {
+  const el = document.createElement("textarea");
+  el.value = text;
+  el.readOnly = true;
+  el.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(el);
+  el.select();
+  el.setSelectionRange(0, text.length);
+  let done = false;
+  try {
+    done = document.execCommand("copy");
+  } catch {
+    done = false;
+  }
+  el.remove();
+  return done;
+}
+
+/** Xem trước và mang câu hỏi sang claude.ai. Không gửi gì đi tự động. */
+export default function HandoffDialog({
+  question,
+  onClose,
+  onSent,
+}: {
+  question: string;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const { data, error } = useSWR<Context>("/api/ai/context", fetcher, { revalidateOnFocus: false });
+  const [picked, setPicked] = useState(readPicked);
+
+  const chosen = (data?.sections ?? []).filter((s) => picked.includes(s.key));
+  const text = data
+    ? [
+        data.instructions,
+        chosen.length ? `# Dữ liệu văn phòng\n${chosen.map((s) => s.text).join("\n")}` : "# Dữ liệu văn phòng\n(không gửi kèm)",
+        `# Câu hỏi\n${question}`,
+      ].join("\n\n")
+    : "";
+
+  function toggle(key: string) {
+    const next = picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key];
+    setPicked(next);
+    try {
+      localStorage.setItem(PICK_KEY, JSON.stringify(next));
+    } catch {
+      // Chỉ nhớ trong lần mở này
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Hỏi Claude"
+      footer={
+        <>
+          <Button onClick={onClose}>Huỷ</Button>
+          <a
+            href={CLAUDE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-disabled={!data}
+            onClick={(e) => {
+              if (!data) return e.preventDefault();
+              if (!copyNow(text)) {
+                e.preventDefault();
+                toast("Trình duyệt không cho chép tự động. Bôi đen phần xem trước để chép.", "error");
+                return;
+              }
+              toast("Đã chép. Dán vào ô chat của Claude rồi gửi.");
+              onSent();
+              onClose();
+            }}
+            className={cx("btn btn-primary min-h-11 px-5 text-[15px]", !data && "opacity-50")}
+          >
+            Chép và mở Claude
+          </a>
+        </>
+      }
+    >
+      <p className="text-[15px]">Bấm nút bên dưới, sang claude.ai dán vào ô chat (Ctrl+V, trên điện thoại thì nhấn giữ rồi chọn Dán) và gửi.</p>
+
+      {error && <p className="mt-4 rounded-xl bg-rust-bg px-4 py-3 text-sm">Không tải được dữ liệu văn phòng. Đóng rồi thử lại.</p>}
+      {!data && !error && (
+        <div className="mt-4">
+          <Loading rows={2} />
+        </div>
+      )}
+      {data && (
+        <>
+          <fieldset className="mt-5">
+            <legend className="text-sm font-semibold">Dữ liệu gửi kèm</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {data.sections.map((s) => {
+                const on = picked.includes(s.key);
+                return (
+                  <label
+                    key={s.key}
+                    className={cx(
+                      "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium has-focus-visible:ring-3 has-focus-visible:ring-sprout",
+                      on ? "border-deep bg-water text-deep-2" : "border-line text-ink-2 hover:bg-water-2",
+                    )}
+                  >
+                    <input type="checkbox" checked={on} onChange={() => toggle(s.key)} className="size-4 accent-deep" />
+                    {s.label}
+                  </label>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[13px] text-muted">
+              Dự án, Trình ký, Khách hàng &amp; báo giá có thể kèm tên khách và số tiền. Chỉ chọn mục thật sự cần.
+            </p>
+          </fieldset>
+          <p id="xem-truoc" className="mt-5 text-sm font-semibold">
+            Nội dung sẽ chép
+          </p>
+          <pre
+            tabIndex={0}
+            aria-labelledby="xem-truoc"
+            className="scroll-thin mt-2 max-h-56 overflow-y-auto rounded-xl border border-line bg-paper p-3 font-sans text-[13px] leading-relaxed wrap-anywhere whitespace-pre-wrap text-ink-2"
+          >
+            {text}
+          </pre>
+        </>
+      )}
+    </Modal>
+  );
+}

@@ -140,7 +140,7 @@ export default function SettingsView() {
                 Trợ lý AI <Chip tone={me.flags.ai ? "leaf" : "amber"}>{me.flags.ai ? "Đã kết nối" : "Chưa kết nối"}</Chip>
               </dt>
               <dd className="mt-1 text-muted">
-                {me.flags.ai ?? "Thêm ANTHROPIC_API_KEY hoặc bật Vercel AI Gateway để dùng trợ lý."}
+                {me.flags.ai ?? "Chưa có khoá Claude API. Vẫn hỏi được qua tài khoản Claude của bạn, ở trang Trợ lý AI."}
               </dd>
             </div>
           </dl>
