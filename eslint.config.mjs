@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Trang tĩnh đăng riêng trên claude.ai, có thư viện đã nén
+    "trang-claude/**",
   ]),
 ]);
 

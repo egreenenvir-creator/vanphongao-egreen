@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import useSWR from "swr";
 import { fetcher, toast } from "../../client";
-import { Button, Loading, Modal, cx } from "../../ui";
+import { Loading, Modal, cx } from "../../ui";
 
 type Context = { instructions: string; sections: { key: string; label: string; text: string }[] };
 
+/** Trang trò chuyện Egreen trên claude.ai: Claude trả lời bằng tài khoản của người đang mở. Trang chỉ chủ tài khoản mở được. */
+const EGREEN_PAGE = "https://claude.ai/artifact/Pjg17Va1aDHEoufJfNWdJq";
 const CLAUDE_URL = "https://claude.ai/new";
 const PICK_KEY = "vps-tro-ly-gui-kem";
 
@@ -55,9 +57,10 @@ export default function HandoffDialog({
   const chosen = (data?.sections ?? []).filter((s) => picked.includes(s.key));
   const text = data
     ? [
-        data.instructions,
+        // Dòng đầu và tiêu đề câu hỏi là dấu để trang Trợ lý Egreen nhận ra khi dán
+        `[Văn phòng số Egreen]\n${data.instructions}`,
         chosen.length ? `# Dữ liệu văn phòng\n${chosen.map((s) => s.text).join("\n")}` : "# Dữ liệu văn phòng\n(không gửi kèm)",
-        `# Câu hỏi\n${question}`,
+        `# Câu hỏi của người dùng\n${question}`,
       ].join("\n\n")
     : "";
 
@@ -71,6 +74,24 @@ export default function HandoffDialog({
     }
   }
 
+  /** Hai nút cùng chép nội dung rồi mở thẻ mới, chỉ khác nơi đến */
+  const link = (done: string) => ({
+    target: "_blank",
+    rel: "noopener noreferrer",
+    "aria-disabled": !data,
+    onClick: (e: MouseEvent) => {
+      if (!data) return e.preventDefault();
+      if (!copyNow(text)) {
+        e.preventDefault();
+        toast("Trình duyệt không cho chép tự động. Bôi đen phần xem trước để chép.", "error");
+        return;
+      }
+      toast(done);
+      onSent();
+      onClose();
+    },
+  });
+
   return (
     <Modal
       open
@@ -78,31 +99,16 @@ export default function HandoffDialog({
       title="Hỏi Claude"
       footer={
         <>
-          <Button onClick={onClose}>Huỷ</Button>
-          <a
-            href={CLAUDE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-disabled={!data}
-            onClick={(e) => {
-              if (!data) return e.preventDefault();
-              if (!copyNow(text)) {
-                e.preventDefault();
-                toast("Trình duyệt không cho chép tự động. Bôi đen phần xem trước để chép.", "error");
-                return;
-              }
-              toast("Đã chép. Dán vào ô chat của Claude rồi gửi.");
-              onSent();
-              onClose();
-            }}
-            className={cx("btn btn-primary min-h-11 px-5 text-[15px]", !data && "opacity-50")}
-          >
+          <a href={CLAUDE_URL} {...link("Đã chép. Dán vào ô chat của Claude rồi gửi.")} className={cx("btn btn-secondary min-h-11 px-4 text-[15px]", !data && "opacity-50")}>
+            Dùng claude.ai thường
+          </a>
+          <a href={EGREEN_PAGE} {...link("Đã chép. Dán vào trang Trợ lý Egreen là Claude trả lời ngay.")} className={cx("btn btn-primary min-h-11 px-5 text-[15px]", !data && "opacity-50")}>
             Chép và mở Claude
           </a>
         </>
       }
     >
-      <p className="text-[15px]">Bấm nút bên dưới, sang claude.ai dán vào ô chat (Ctrl+V, trên điện thoại thì nhấn giữ rồi chọn Dán) và gửi.</p>
+      <p className="text-[15px]">Bấm <strong>Chép và mở Claude</strong>, rồi dán vào trang vừa mở (Ctrl+V, trên điện thoại thì nhấn giữ ô chat rồi chọn Dán). Claude trả lời ngay ở đó và bạn nhắn tiếp được.</p>
 
       {error && <p className="mt-4 rounded-xl bg-rust-bg px-4 py-3 text-sm">Không tải được dữ liệu văn phòng. Đóng rồi thử lại.</p>}
       {!data && !error && (

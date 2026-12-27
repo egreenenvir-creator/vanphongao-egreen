@@ -66,8 +66,10 @@ Máy phải bật thì mới truy cập được. Muốn vào từ bất cứ đ
 
 Trang Trợ lý AI chạy theo một trong hai kiểu, tuỳ có khoá hay không:
 
-- **Chưa có khoá (không tốn phí)**: người dùng soạn câu hỏi, chọn dữ liệu gửi kèm, xem trước, rồi bấm **Chép và mở Claude** để hỏi trên claude.ai bằng tài khoản của chính mình, kể cả gói miễn phí. Có chỗ dán câu trả lời về để lưu. App không gửi gì đi tự động và không dùng thông tin đăng nhập claude.ai.
+- **Chưa có khoá (không tốn phí)**: người dùng soạn câu hỏi, chọn dữ liệu gửi kèm, xem trước, rồi bấm **Chép và mở Claude** để sang trang Trợ lý Egreen trên claude.ai và dán một lần; Claude trả lời ngay ở đó, tính vào lượt dùng của tài khoản đang mở. Địa chỉ trang nằm ở `HandoffDialog.tsx`; trang để riêng tư, muốn người khác dùng thì chủ trang phải chia sẻ. Nút **Dùng claude.ai thường** mở khung chat Claude bình thường. Có chỗ dán câu trả lời về để lưu. App không gửi gì đi tự động và không dùng thông tin đăng nhập claude.ai.
 - **Có khoá Claude API**: đặt `ANTHROPIC_API_KEY`, câu trả lời hiện dần ngay trong trang. API tính phí theo lượng dùng, tách khỏi gói Claude trên claude.ai. App gọi thẳng `api.anthropic.com` qua `@anthropic-ai/sdk`, không qua Vercel AI Gateway.
+
+Mã trang Trợ lý Egreen nằm ở thư mục `trang-claude/` (không thuộc bản build của app, sửa xong phải đăng lại trên claude.ai).
 
 Mô hình mặc định là Claude Sonnet 5.5, đổi bằng `AI_MODEL`. Nếu bộ lọc an toàn từ chối nhầm, API tự chuyển câu hỏi sang mô hình khác của Claude.
 

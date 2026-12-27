@@ -92,10 +92,14 @@ export default function AssistantView() {
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
   }, [input, empty]);
 
+  // Cuộc mới thì gõ được ngay; trên điện thoại không tự bật bàn phím
+  useEffect(() => {
+    if (empty && window.matchMedia("(hover: hover)").matches) box.current?.focus();
+  }, [empty]);
+
   function open(id: string | null) {
     setChatId(id);
     setListOpen(false);
-    if (!id) box.current?.focus();
   }
 
   /** from: vị trí câu hỏi được sửa hoặc hỏi lại */
@@ -277,7 +281,7 @@ export default function AssistantView() {
               {composer}
               {!ready && (
                 <p className="mx-auto mt-3 max-w-[60ch] text-center text-sm text-pretty text-muted">
-                  Bấm gửi để xem trước câu hỏi kèm dữ liệu văn phòng, rồi mở claude.ai để Claude trả lời. Gói miễn phí cũng dùng được.
+                  Bấm gửi để xem trước câu hỏi kèm dữ liệu văn phòng, rồi mở trang Trợ lý Egreen trên claude.ai để Claude trả lời ngay.
                 </p>
               )}
               <div className="mt-4 flex flex-wrap justify-center gap-2">

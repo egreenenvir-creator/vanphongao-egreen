@@ -131,7 +131,7 @@ export default function Message({
             </button>
           )}
           <span className="px-2 text-[13px] text-muted">
-            {[m.stopped && "Đã dừng", m.pasted && "Dán từ claude.ai", m.at && relativeTime(m.at)].filter(Boolean).join(", ")}
+            {[m.stopped && "Đã dừng", m.pasted && "Dán từ Claude", m.at && relativeTime(m.at)].filter(Boolean).join(", ")}
           </span>
         </div>
       )}
@@ -154,7 +154,7 @@ export function PasteAnswer({ onSave, onAgain }: { onSave: (text: string) => Pro
       className="rounded-2xl border border-line p-4"
     >
       <label className="block">
-        <span className="font-semibold">Câu trả lời nằm bên claude.ai</span>
+        <span className="font-semibold">Câu trả lời nằm bên trang Claude vừa mở</span>
         <span className="mt-1 mb-3 block text-sm text-muted">Muốn giữ câu trả lời trong văn phòng số thì chép rồi dán vào đây.</span>
         <textarea
           rows={3}
