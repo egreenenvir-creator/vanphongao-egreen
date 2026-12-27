@@ -5,12 +5,11 @@ import useSWR, { mutate as mutateKey } from "swr";
 import { useBannerOffset, useMe } from "../AppShell";
 import { api, fetcher, toastError } from "../client";
 import { useUrlState, useUrlUpdate } from "../hooks";
-import { IconArrowUp, IconMenu, IconPlus, IconSpark, IconStop } from "../icons";
+import { IconArrowUp, IconMenu, IconPlus, IconStop } from "../icons";
 import { Loading, cx } from "../ui";
 import { greeting, nowHM } from "@/lib/time";
 import type { AiChat, AiMessage } from "@/lib/types";
 import ChatList from "./assistant/ChatList";
-import { EGREEN_PAGE, openBeside } from "./assistant/claudeWindow";
 import HandoffDialog from "./assistant/HandoffDialog";
 import Message, { PasteAnswer } from "./assistant/Message";
 
@@ -261,25 +260,11 @@ export default function AssistantView() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-16 shrink-0 items-center gap-1 px-2 sm:px-4">
+        <div className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-4">
           <button onClick={() => setListOpen(true)} className={cx(headCls, "lg:hidden")} aria-label="Mở danh sách trò chuyện">
             <IconMenu size={20} />
           </button>
           <h2 className="min-w-0 flex-1 truncate px-1 text-[15px] font-semibold">{title}</h2>
-          {!ready && (
-            <a
-              href={EGREEN_PAGE}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={openBeside}
-              className="btn btn-secondary min-h-11 shrink-0 px-4 text-[15px]"
-            >
-              <IconSpark size={18} />
-              <span>
-                Mở Claude<span className="hidden lg:inline"> cạnh app</span>
-              </span>
-            </a>
-          )}
           {chatId && (
             <button onClick={() => open(null)} className={cx(headCls, "lg:hidden")} aria-label="Cuộc trò chuyện mới">
               <IconPlus size={20} />
@@ -296,7 +281,7 @@ export default function AssistantView() {
               {composer}
               {!ready && (
                 <p className="mx-auto mt-3 max-w-[60ch] text-center text-sm text-pretty text-muted">
-                  Bấm gửi để xem trước câu hỏi kèm dữ liệu văn phòng, rồi mở Claude cạnh app để trả lời. Không cần dữ liệu thì bấm Mở Claude và hỏi thẳng.
+                  Bấm gửi để xem trước câu hỏi kèm dữ liệu văn phòng, rồi mở Claude cạnh app để trả lời. Không cần dữ liệu thì bấm nút Mở Claude ở đầu trang và hỏi thẳng.
                 </p>
               )}
               <div className="mt-4 flex flex-wrap justify-center gap-2">

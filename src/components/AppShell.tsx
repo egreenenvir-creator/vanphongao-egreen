@@ -5,6 +5,7 @@ import { browser } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR from "swr";
+import { EGREEN_PAGE, openBeside } from "./claudeWindow";
 import { api, fetcher } from "./client";
 import {
   IconBell,
@@ -209,7 +210,8 @@ function Shell({ children }: { children: ReactNode }) {
         </button>
         <button
           onClick={() => setMenuOpen(!menuOpen)}
-          className={cx(iconBtn, "grid lg:hidden")}
+          // Điện thoại đã có nút "Tất cả" ở thanh dưới, nên ở đây chỉ cần nút đóng
+          className={cx(iconBtn, "lg:hidden", menuOpen ? "grid" : "hidden sm:grid")}
           aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
           aria-expanded={menuOpen}
         >
@@ -220,6 +222,23 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="hidden w-full max-w-[380px] md:block">
           <Search />
         </div>
+        <a
+          href={EGREEN_PAGE}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={openBeside}
+          title="Mở Claude cạnh app"
+          aria-label="Mở Claude cạnh app"
+          className={cx(
+            "h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[10px] text-[15px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-white/15 lg:border lg:border-white/50 lg:px-3.5",
+            menuOpen ? "hidden sm:flex" : "flex",
+          )}
+        >
+          <IconSpark size={20} />
+          <span className="hidden lg:inline">
+            Mở Claude<span className="hidden xl:inline"> cạnh app</span>
+          </span>
+        </a>
         <Bell />
         <UserMenu />
       </header>

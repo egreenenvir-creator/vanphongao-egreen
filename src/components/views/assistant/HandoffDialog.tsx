@@ -4,7 +4,7 @@ import { useState, type MouseEvent } from "react";
 import useSWR from "swr";
 import { fetcher, toast } from "../../client";
 import { Loading, Modal, cx } from "../../ui";
-import { EGREEN_PAGE, openBeside } from "./claudeWindow";
+import { EGREEN_PAGE, openBeside } from "../../claudeWindow";
 
 type Context = { instructions: string; sections: { key: string; label: string; text: string }[] };
 
