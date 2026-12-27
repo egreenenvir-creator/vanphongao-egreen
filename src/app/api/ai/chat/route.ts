@@ -17,7 +17,7 @@ function forModel(list: AiMessage[]) {
 export async function POST(req: NextRequest) {
   return withUser(req, async (user) => {
     const provider = aiProvider();
-    if (!provider) return fail("Trợ lý chưa có khoá Claude API. Dùng nút “Mở Claude” để hỏi bằng tài khoản của bạn.", 503);
+    if (!provider) return fail("Trợ lý chưa có khoá Claude API. Dùng nút “Trợ lý AI” ở đầu trang để hỏi bằng tài khoản của bạn.", 503);
     const b = await readBody(req);
     const question = text(b.message, 8000);
     if (!question) return fail("Nhập câu hỏi cho trợ lý.");

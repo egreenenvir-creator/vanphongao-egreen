@@ -281,7 +281,7 @@ export default function AssistantView() {
               {composer}
               {!ready && (
                 <p className="mx-auto mt-3 max-w-[60ch] text-center text-sm text-pretty text-muted">
-                  Bấm gửi để xem trước câu hỏi kèm dữ liệu văn phòng, rồi mở Claude cạnh app để trả lời. Không cần dữ liệu thì bấm nút Mở Claude ở đầu trang và hỏi thẳng.
+                  Bấm gửi để xem trước câu hỏi kèm dữ liệu văn phòng, rồi mở Claude cạnh app để trả lời. Không cần dữ liệu thì bấm nút Trợ lý AI ở đầu trang và hỏi thẳng.
                 </p>
               )}
               <div className="mt-4 flex flex-wrap justify-center gap-2">

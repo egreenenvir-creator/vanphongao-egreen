@@ -228,17 +228,15 @@ function Shell({ children }: { children: ReactNode }) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={openBeside}
-          title="Mở Claude cạnh app"
-          aria-label="Mở Claude cạnh app"
+          title="Mở Trợ lý AI cạnh app"
+          aria-label="Trợ lý AI, mở cạnh app"
           className={cx(
             "h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[10px] text-[15px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-white/15 lg:border lg:border-white/50 lg:px-3.5",
             menuOpen ? "hidden sm:flex" : "flex",
           )}
         >
           <IconSpark size={20} />
-          <span className="hidden lg:inline">
-            Mở Claude<span className="hidden xl:inline"> cạnh app</span>
-          </span>
+          <span className="hidden lg:inline">Trợ lý AI</span>
         </a>
         <Bell />
         <UserMenu />
